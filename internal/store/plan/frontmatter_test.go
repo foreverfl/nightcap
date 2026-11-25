@@ -39,6 +39,26 @@ func TestParseMetaReadsTheFrontmatter(t *testing.T) {
 	}
 }
 
+func TestParseMetaReadsTheScreensLines(t *testing.T) {
+	text := strings.Join([]string{
+		"---",
+		"screens_up: make local-up-1",
+		"screens_down: make local-down-1",
+		"screens_url: http://localhost:4000/ko",
+		"---",
+		"",
+	}, "\n")
+	meta, err := ParseMeta(text)
+	want := Meta{
+		ScreensUp:   "make local-up-1",
+		ScreensDown: "make local-down-1",
+		ScreensURL:  "http://localhost:4000/ko",
+	}
+	if err != nil || !reflect.DeepEqual(meta, want) {
+		t.Fatalf("got %+v, %v; want %+v", meta, err, want)
+	}
+}
+
 func TestCommandForGivesTheOneCommandToEveryArea(t *testing.T) {
 	commands := TestCommands{All: "go test ./..."}
 	if command, ok := commands.CommandFor("front"); !ok || command != "go test ./..." {

@@ -50,6 +50,9 @@ type Meta struct {
 	Test         TestCommands `yaml:"test"`         // shell command that proves a commit, such as make check
 	Protected    []string     `yaml:"protected"`    // contract file globs the agent may add but not edit or delete
 	Dependencies []string     `yaml:"dependencies"` // dependency file globs the agent may not touch
+	ScreensUp    string       `yaml:"screens_up"`   // command run in a PR's worktree to start its local stack, such as make local-up-1
+	ScreensDown  string       `yaml:"screens_down"` // command that stops that stack when the PR is done
+	ScreensURL   string       `yaml:"screens_url"`  // page that must answer 200 before the first unit, such as http://localhost:4000/ko
 }
 
 // TestCommands is the frontmatter's test: one command for every area, or one command per area.
