@@ -78,6 +78,13 @@ func TestParseMarksCommitWithoutTestName(t *testing.T) {
 	}
 }
 
+func TestParseCountsPlaywrightAsTest(t *testing.T) {
+	text := strings.Replace(onePR(), "go test ./internal/feed passes", "cd web && npx playwright test e2e/github.spec.ts passes", 1)
+	if !Parse(text)[0].Commits[0].HasTest {
+		t.Fatal("HasTest = false, want true")
+	}
+}
+
 func TestParseSkipsPRWithoutType(t *testing.T) {
 	text := strings.Replace(onePR(), "feat: 홈 화면 피드 (home-feed)", "홈 화면 피드", 1)
 	if planPRs := Parse(text); len(planPRs) != 0 {
