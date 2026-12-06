@@ -13,15 +13,15 @@ import (
 	"nightcap/internal/ui/indent"
 )
 
-// uploadScreenshot pushes the screenshot a green front unit's e2e test left and prints its address.
-// A failed upload is only printed, so a screenshot never stops the night.
-func uploadScreenshot(stdout io.Writer, meta plan.Meta, worktreeDir, slug string, number int, commit plan.Commit) {
+// uploadScreenshot pushes the screenshot a green front unit's e2e test left, prints its address and returns it.
+// It returns "" when there is nothing to push or the push failed; a failure is only printed, so a screenshot never stops the night.
+func uploadScreenshot(stdout io.Writer, meta plan.Meta, worktreeDir, slug string, number int, commit plan.Commit) string {
 	if commit.Area != "front" || meta.ScreenshotsDir == "" {
-		return
+		return ""
 	}
 	screenshotPath, isFound := findScreenshotPath(filepath.Join(worktreeDir, meta.ScreenshotsDir), verdict.WherePaths(commit.Body))
 	if !isFound {
-		return
+		return ""
 	}
 	fileInScreensBranch := fmt.Sprintf("%s/%s/%d.png", filepath.Base(meta.Repo), slug, number)
 	ownerRepo, err := pr.RepoName(meta.Repo)
@@ -30,9 +30,11 @@ func uploadScreenshot(stdout io.Writer, meta plan.Meta, worktreeDir, slug string
 	}
 	if err != nil {
 		indent.Fprintf(stdout, 1, "screenshot: skipped (%v)\n", err)
-		return
+		return ""
 	}
-	indent.Fprintf(stdout, 1, "screenshot  https://github.com/%s/blob/%s/%s?raw=true\n", strings.TrimSpace(ownerRepo), git.ScreensBranch, fileInScreensBranch)
+	screenshotURL := fmt.Sprintf("https://github.com/%s/blob/%s/%s?raw=true", strings.TrimSpace(ownerRepo), git.ScreensBranch, fileInScreensBranch)
+	indent.Fprintf(stdout, 1, "screenshot  %s\n", screenshotURL)
+	return screenshotURL
 }
 
 // findScreenshotPath returns the last screenshot Playwright took for a spec file on the WHERE line.

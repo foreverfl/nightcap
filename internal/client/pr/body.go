@@ -12,11 +12,14 @@ var bodyTemplateText string
 
 var bodyTemplate = template.Must(template.New("pr").Parse(bodyTemplateText))
 
-// BodyCommit is one finished commit as the PR description lists it; ReadCodeReason is empty unless its verdict was read-code.
+// BodyCommit is one finished commit as the PR description lists it; ReadCodeReason is empty unless its verdict was read-code,
+// and ScreenshotURL is empty unless its e2e test left a screenshot on the nightcap-screens branch.
 type BodyCommit struct {
+	Title          string
 	What           string
 	Done           string
 	ReadCodeReason string
+	ScreenshotURL  string
 }
 
 // BodyInput is everything the PR description is built from: the line under the ## line, the finished commits,
@@ -30,6 +33,11 @@ type BodyInput struct {
 
 	IsMissingEnglish     bool // translation failed, so the risk section opens with "영어 블록 없음(번역 실패)"
 	IsMissingReviewOrder bool // claude could not write the review order, so the risk section says "읽는 순서 없음"
+}
+
+// HasScreenshots reports whether any commit has a screenshot, so the body gets a ## Screens section.
+func (input BodyInput) HasScreenshots() bool {
+	return slices.ContainsFunc(input.Commits, func(commit BodyCommit) bool { return commit.ScreenshotURL != "" })
 }
 
 // HasNoRisk reports whether the risk section would be empty: no missing English or review order, no read-code reason and no risk line.

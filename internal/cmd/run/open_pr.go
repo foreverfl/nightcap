@@ -111,7 +111,7 @@ func bodyInput(planPR plan.PR, savedPR state.PR, lastCommitTitle string) pr.Body
 		if !record.IsAccepted() {
 			continue
 		}
-		bodyCommit := pr.BodyCommit{What: plan.LabelValue(commit.Body, "WHAT"), Done: plan.LabelValue(commit.Body, "DONE")}
+		bodyCommit := pr.BodyCommit{Title: commit.Title, What: plan.LabelValue(commit.Body, "WHAT"), Done: plan.LabelValue(commit.Body, "DONE"), ScreenshotURL: record.ScreenshotURL}
 		if record.Result == "read-code" {
 			bodyCommit.ReadCodeReason = record.Reason
 		}

@@ -1,5 +1,15 @@
 ## What
 {{.Summary}}
+{{- if .HasScreenshots}}
+
+## Screens
+{{- range .Commits}}
+{{- if .ScreenshotURL}}
+### {{.Title}}
+![{{.Title}}]({{.ScreenshotURL}})
+{{- end}}
+{{- end}}
+{{- end}}
 
 ## Review order
 {{- if .ReviewOrder}}
