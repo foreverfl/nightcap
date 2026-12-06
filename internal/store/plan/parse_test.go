@@ -108,8 +108,8 @@ func TestParseReadsExamplePlans(t *testing.T) {
 			t.Fatal(err)
 		}
 		planPRs := Parse(string(text))
-		if len(planPRs) != 1 {
-			t.Fatalf("%s: got %d planPRs, want 1", path, len(planPRs))
+		if len(planPRs) != 2 || !planPRs[1].IsPerson() {
+			t.Fatalf("%s: got %d planPRs, want 2 with the second one 👤", path, len(planPRs))
 		}
 		withTest := 0
 		for _, commit := range planPRs[0].Commits {
@@ -117,8 +117,8 @@ func TestParseReadsExamplePlans(t *testing.T) {
 				withTest++
 			}
 		}
-		if len(planPRs[0].Commits) != 3 || withTest != 2 {
-			t.Fatalf("%s: got %d commits, %d with a test; want 3 and 2", path, len(planPRs[0].Commits), withTest)
+		if len(planPRs[0].Commits) != 2 || withTest != 2 {
+			t.Fatalf("%s: got %d commits, %d with a test; want 2 and 2", path, len(planPRs[0].Commits), withTest)
 		}
 	}
 }

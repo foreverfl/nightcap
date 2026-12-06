@@ -11,17 +11,21 @@ dependencies: [go.mod, go.sum]
 
 Notes can be listed and added over HTTP, so the web page has something to call.
 
-- [ ] list notes
+- [ ] [notes/back] list notes
   - WHAT  return every note as JSON, newest first
   - WHERE internal/note/handler.go, internal/note/store.go
   - DONE  hurl hurl/notes/GET.hurl green
 
-- [ ] add a note
+- [ ] [notes/back] add a note
   - WHAT  save a note from a JSON body and answer 201
   - WHERE internal/note/handler.go, internal/note/store.go
   - DONE  go test ./internal/note passes
 
-- [ ] pick the page size
+## 👤 chore: pick the page size (page-size)
+
+A person decides this; nightcap never picks a 👤 PR.
+
+- [ ] [notes/none] pick the page size
   - WHAT  decide how many notes one page shows
   - WHERE this file
   - DONE  a number is written here; done by a person

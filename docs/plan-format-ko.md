@@ -1,6 +1,33 @@
 # 계획 형식
 
-nightcap은 `nightcap run`에 준 마크다운 파일 하나를 읽는다. 파일 맨 위 프론트매터가 repo · test · protected · dependencies를 말한다(README 참고). 전체 예시는 `examples/plan-ko.md`.
+nightcap은 `nightcap run`에 준 마크다운 파일 하나를 읽는다. 전체 예시는 `examples/plan-ko.md`.
+
+## 프론트매터
+
+```yaml
+---
+repo: ~/workspace/apps-web/notes
+test:
+  back: go vet ./... && go test ./...
+  front: cd web && npm test && npx playwright test
+protected: ["*.hurl", "*_test.go", "Makefile"]
+dependencies: [go.mod, go.sum]
+---
+```
+
+- 키 넷은 모두 있어야 한다. 비워 둘 목록은 `[]`로 쓴다.
+- `repo`: 밤에 작업할 레포.
+- `test`: 커밋마다 통과해야 하는 명령. 레포 폴더에서 돈다.
+  - 한 줄(`test: make check`)이면 모든 커밋에 그 명령이 돈다.
+  - 영역마다 줄을 나누면 그 영역 태그가 붙은 커밋에 그 줄이 돈다. 영역에 줄이 없는 커밋은 건너뛰고, 실행 화면에 `skip  <제목>: no test command for area <영역>`이 찍힌다.
+- `protected`: 에이전트가 더할 수는 있지만 고치거나 지울 수 없는 계약 파일.
+- `dependencies`: 에이전트가 건드릴 수 없는 의존성 파일.
+- `screenshots_dir`(없어도 됨): e2e 테스트가 그림을 남기는 폴더. 레포 루트부터 쓴다. 예: `web/test-results`. 없으면 PR에 그림이 실리지 않는다. 아래 「화면 그림」 참고.
+- `protected` · `dependencies`의 패턴이 파일에 맞는 규칙:
+  - `/`가 없으면: 어느 폴더에 있든 파일 이름. `*_test.go`는 `internal/feed/feed_test.go`를 잡는다
+  - `/`가 있으면: 레포 루트부터의 경로 전체
+  - `*`: 폴더 하나. `services/*/Cargo.toml`은 `services/rust/Cargo.toml`을 잡고, `services/rust/src/main.rs`는 안 잡는다
+  - `**`: 폴더 몇 개든. `services/**/*_test.go`는 `services/` 밑 어느 깊이의 테스트 파일이든 잡는다
 
 ## `##` = PR 하나
 
@@ -25,15 +52,39 @@ HTTP로 메모를 보고 더할 수 있게 해서, 웹 화면이 부를 곳을 �
 ## `- [ ]` = 커밋 하나
 
 ```markdown
-- [ ] 메모 추가하기
+- [ ] [notes/back] 메모 추가하기
   - WHAT  JSON 본문으로 받은 메모를 저장하고 201로 답한다
   - WHERE internal/note/handler.go, internal/note/store.go
   - DONE  go test ./internal/note 통과
 ```
 
 - 커밋은 `- [ ]` 줄과 그 밑의 들여쓴 줄 전부다. 펜스도 포함한다.
+- 제목은 `[repo/영역]` 태그로 시작한다. 영역은 `front` · `back` · `cli` · `sql` · `infra` · `config` · `docs` · `test` · `none` 중 하나이고, 어느 `test` 줄이 돌지를 정한다. 태그가 없는 커밋은 `nightcap lint`가 `no tag:`로 찍는다.
 - 커밋 글 전체가 그대로 에이전트에게 넘어간다.
 - `- [x]` 커밋은 끝난 것이라 건너뛴다.
-- `DONE`에는 커밋을 증명하는 테스트 이름을 쓴다: `hurl` · `go test` · `make check` · `cargo test` · `npm test`.
+- `DONE`에는 커밋을 증명하는 테스트 이름을 쓴다: `hurl` · `go test` · `make check` · `cargo test` · `npm test` · `playwright test`.
 - `DONE`에 테스트 이름이 없는 커밋은 사람 몫이다. 야간 실행은 건너뛴다.
 - `WHERE`는 커밋이 건드려도 되는 파일 목록이다. 그 밖의 파일을 고치면 PR 위험 칸에 적힌다.
+
+## 화면 그림
+
+```markdown
+- [ ] [blog-v2/front] 첫 화면에 순위 표를 보인다
+  - WHERE web/src/pages/index.astro, web/e2e/home.spec.ts
+  - DONE  npx playwright test e2e/home.spec.ts 통과
+```
+
+- 초록이 된 커밋의 그림은 셋이 다 맞을 때 PR 본문의 `## Screens` 밑에 실린다:
+  - 커밋의 영역이 `front`다
+  - 프론트매터에 `screenshots_dir`이 있다
+  - `WHERE`에 spec 파일(`*.spec.ts`)이 있다
+- 그림은 두 단계로 옮겨진다:
+  - nightcap이 `<screenshots_dir>/<spec 이름>-*/test-finished-1.png`를 집는다. `home.spec.ts`면 `web/test-results/home-*/test-finished-1.png`
+  - 같은 레포의 `nightcap-screens` 브랜치에 `<레포 폴더>/<slug>/<커밋 번호>.png`로 push하고, PR은 그것을 push한 커밋을 가리킨다
+- 미리 해 둘 것 셋:
+  - Playwright 설정의 `screenshot: "on"`. 그래야 테스트마다 `test-finished-1.png`가 남는다
+  - 자기 전에 띄워 둔 로컬 사이트. e2e 테스트가 열 페이지가 있어야 한다
+  - e2e 테스트를 돌리는 `test:`의 `front` 줄
+- 그림은 테스트가 끝난 순간의 화면이고, 눈에 보이는 높이만 찍힌다. 커밋이 바꾼 곳이 페이지 아래에 있으면, 테스트가 끝나기 전에 거기까지 스크롤해야 한다.
+- 그림은 레포를 볼 수 있는 사람 모두에게 보인다.
+- 그림이 없으면 PR에 그림이 없을 뿐이고, push에 실패하면 `screenshot: skipped (…)`만 찍힌다. 어느 쪽이든 그 밤은 계속된다.

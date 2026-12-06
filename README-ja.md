@@ -12,6 +12,14 @@ curl -fsSL https://raw.githubusercontent.com/foreverfl/nightcap/main/install.sh 
 
 最新リリースを `~/.local/bin/nightcap` に置き、そのフォルダが PATH になければ `~/.zshrc` か `~/.bashrc` に一行足す。特定のリリースは `curl … | NIGHTCAP_VERSION=v0.1.0 sh` のように sh の前に付ける。Go があれば、クローンしたフォルダで `go install .` でもいい。
 
+## エージェントに任せる
+
+たいていはこれ以上読まずにコーディングエージェントに任せる。リポジトリで Claude Code か Codex に次を貼り付ければ、残りは実行ファイルがエージェントに教える:
+
+```text
+Install nightcap with `curl -fsSL https://raw.githubusercontent.com/foreverfl/nightcap/main/install.sh | sh`, read `nightcap help` and `nightcap help plan`, then write a plan file for this repo and make `nightcap lint <plan>` pass.
+```
+
 ## 使い方
 
 ```sh
@@ -23,6 +31,8 @@ nightcap init                                          # 設定の例を ~/.conf
 nightcap config                                        # そのファイルを $VISUAL か $EDITOR で開く
 nightcap update                                        # install.sh と同じ方法で ~/.local/bin/nightcap を最新リリースに置き換える
 nightcap version
+nightcap help                                          # コマンドを一行に一つずつ表示する
+nightcap help plan                                     # 計画ファイルの書き方を表示する
 ```
 
 `nightcap run` は計画のリポジトリのフォルダで、PR のブランチに切り替えながら直す。だから起動しておいたローカルの画面に、夜に直したものがそのまま見える。リポジトリにコミットしていない変更があれば始めず、終わるとコミットしていない変更を消して、始めたときのブランチに戻る。git が無視するファイル（`.env.local` など）は消さず、始めるたびに下の `ignored/` にコピーを取っておく。
@@ -31,7 +41,7 @@ nightcap version
 
 ### 計画ファイル
 
-計画ファイルはこういう形をしている。[examples/plan.md](examples/plan.md) をコピーして始め、ルールは [docs/plan-format.md](docs/plan-format.md) にある。frontmatter の四つのキーはすべて必須で、空にするリストは `[]` と書く:
+計画ファイルはこういう形をしている。[examples/plan.md](examples/plan.md) をコピーして始める。形式の全体は `nightcap help plan` が表示する:
 
 ```text
 ---
@@ -47,12 +57,12 @@ dependencies: [go.mod, go.sum]                   # エージェントが触れ�
 
 Notes can be listed and added over HTTP, so the web page has something to call.
 
-- [ ] list notes
+- [ ] [notes/back] list notes
   - WHAT  return every note as JSON, newest first
   - WHERE internal/note/handler.go, internal/note/store.go
   - DONE  hurl hurl/notes/GET.hurl green
 
-- [ ] add a note
+- [ ] [notes/back] add a note
   - WHAT  save a note from a JSON body and answer 201
   - WHERE internal/note/handler.go, internal/note/store.go
   - DONE  go test ./internal/note passes

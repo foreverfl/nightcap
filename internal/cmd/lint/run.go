@@ -36,6 +36,7 @@ func Run(args []string, stdout io.Writer) error {
 		}
 		if planPR.Mark == plan.MarkNone {
 			fmt.Fprintf(stdout, "no mark: %s: %s (%s)\n", planPR.Type, planPR.Title, planPR.Slug)
+			fmt.Fprintf(stdout, "    put 🤖 or 📄 after ##, or 👤 for a PR a person does: ## 📄 %s: %s (%s)\n", planPR.Type, planPR.Title, planPR.Slug)
 			hasProblem = true
 			continue
 		}
@@ -43,18 +44,22 @@ func Run(args []string, stdout io.Writer) error {
 		for _, commit := range planPR.Commits {
 			if !commit.HasTest {
 				fmt.Fprintf(stdout, "  no test: %s\n", commit.Title)
+				fmt.Fprintf(stdout, "    DONE must name one of: %s\n", strings.Join(plan.TestNames, ", "))
 				hasProblem = true
 			}
 			if commit.Area == "" {
 				fmt.Fprintf(stdout, "  no tag: %s\n", commit.Title)
+				fmt.Fprintf(stdout, "    start the title with [repo/area], area one of: %s\n", strings.Join(plan.Areas, ", "))
 				hasProblem = true
 			} else if !slices.Contains(plan.Areas, commit.Area) {
 				fmt.Fprintf(stdout, "  unknown area %s: %s\n", commit.Area, commit.Title)
+				fmt.Fprintf(stdout, "    area must be one of: %s\n", strings.Join(plan.Areas, ", "))
 				hasProblem = true
 			}
 			for _, path := range verdict.WherePaths(commit.Body) {
 				if canNeverMatchAChangedFile(path) {
 					fmt.Fprintf(stdout, "  WHERE path not readable: %s\n", path)
+					fmt.Fprintln(stdout, "    write it from the repo root, without spaces, ~, a leading / or ..")
 					hasProblem = true
 				}
 			}

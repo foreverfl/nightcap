@@ -36,7 +36,11 @@ func TestLintPlanWithoutTypedPRFails(t *testing.T) {
 
 func TestLintCommitWithoutTestFails(t *testing.T) {
 	err, stdout := runLint(t, strings.Replace(oneLintPlan(), "go test ./... passes", "테스트가 없음", 1))
-	want := "PR: feat: a (b)\n  no test: read the docs\n"
+	want := strings.Join([]string{
+		"PR: feat: a (b)",
+		"  no test: read the docs",
+		"    DONE must name one of: hurl, go test, make check, cargo test, npm test, playwright test",
+	}, "\n") + "\n"
 	if err == nil || stdout != want {
 		t.Fatalf("want an error and %q, got %v %q", want, err, stdout)
 	}
@@ -51,7 +55,11 @@ func TestLintPassesACommitTaggedWithAKnownArea(t *testing.T) {
 
 func TestLintCommitWithoutATagFails(t *testing.T) {
 	err, stdout := runLint(t, strings.Replace(oneLintPlan(), "[blog-v2/back] ", "", 1))
-	want := "PR: feat: a (b)\n  no tag: read the docs\n"
+	want := strings.Join([]string{
+		"PR: feat: a (b)",
+		"  no tag: read the docs",
+		"    start the title with [repo/area], area one of: front, back, cli, sql, infra, config, docs, test, none",
+	}, "\n") + "\n"
 	if err == nil || stdout != want {
 		t.Fatalf("want an error and %q, got %v %q", want, err, stdout)
 	}
@@ -59,7 +67,11 @@ func TestLintCommitWithoutATagFails(t *testing.T) {
 
 func TestLintCommitWithAnUnknownAreaFails(t *testing.T) {
 	err, stdout := runLint(t, strings.Replace(oneLintPlan(), "[blog-v2/back]", "[blog-v2/api]", 1))
-	want := "PR: feat: a (b)\n  unknown area api: read the docs\n"
+	want := strings.Join([]string{
+		"PR: feat: a (b)",
+		"  unknown area api: read the docs",
+		"    area must be one of: front, back, cli, sql, infra, config, docs, test, none",
+	}, "\n") + "\n"
 	if err == nil || stdout != want {
 		t.Fatalf("want an error and %q, got %v %q", want, err, stdout)
 	}
@@ -74,14 +86,22 @@ func TestLintPrintsAPersonPRAsPerson(t *testing.T) {
 
 func TestLintPRWithoutAMarkFails(t *testing.T) {
 	err, stdout := runLint(t, strings.Replace(oneLintPlan(), "📄 ", "", 1))
-	if err == nil || stdout != "no mark: feat: a (b)\n" {
-		t.Fatalf("want an error and %q, got %v %q", "no mark: feat: a (b)\n", err, stdout)
+	want := strings.Join([]string{
+		"no mark: feat: a (b)",
+		"    put 🤖 or 📄 after ##, or 👤 for a PR a person does: ## 📄 feat: a (b)",
+	}, "\n") + "\n"
+	if err == nil || stdout != want {
+		t.Fatalf("want an error and %q, got %v %q", want, err, stdout)
 	}
 }
 
 func TestLintWherePathWithASpaceFails(t *testing.T) {
 	err, stdout := runLint(t, strings.Replace(oneLintPlan(), "  - DONE", "  - WHERE (blog-v2) a b/\n  - DONE", 1))
-	want := "PR: feat: a (b)\n  WHERE path not readable: a b/\n"
+	want := strings.Join([]string{
+		"PR: feat: a (b)",
+		"  WHERE path not readable: a b/",
+		"    write it from the repo root, without spaces, ~, a leading / or ..",
+	}, "\n") + "\n"
 	if err == nil || stdout != want {
 		t.Fatalf("want an error and %q, got %v %q", want, err, stdout)
 	}

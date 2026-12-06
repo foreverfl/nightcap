@@ -7,6 +7,8 @@ import (
 	"io"
 	"os"
 	"os/signal"
+	"slices"
+	"strings"
 
 	"nightcap/internal/cmd/clean"
 	"nightcap/internal/cmd/configcmd"
@@ -26,7 +28,27 @@ var exampleConfig []byte
 // version is the release tag, set at link time with -ldflags "-X main.version=v0.1.0".
 var version = "dev"
 
-const usage = "usage: nightcap run <plan> | nightcap status <plan> | nightcap lint <plan> | nightcap clean | nightcap init | nightcap config | nightcap update | nightcap version\n"
+var usage = strings.Join([]string{
+	"nightcap run <plan>     runs every open commit, PR by PR, until nothing is left, a commit fails or usage runs out",
+	"nightcap status <plan>  prints the plan's repo and the branch it is on",
+	"nightcap lint <plan>    prints what a night run cannot use",
+	"nightcap clean          removes every state.json under ~/.local/share/nightcap, so the next run starts each unit over; logs and copies stay",
+	"nightcap init           writes the example config to ~/.config/nightcap/nightcap.yml",
+	"nightcap config         opens that file in $VISUAL or $EDITOR",
+	"nightcap update         replaces ~/.local/bin/nightcap with the latest release, the same way install.sh does",
+	"nightcap version        prints the version",
+	"nightcap help plan      prints how to write a plan file",
+}, "\n") + "\n"
+
+// planFormat is docs/plan-format.md, built into the binary so an agent holding only the binary can learn the plan format.
+//
+//go:embed docs/plan-format.md
+var planFormat []byte
+
+// isHelpRequest reports whether args ask for the command list: "help", "--help" or "-h" first, or "--help" or "-h" after a command.
+func isHelpRequest(args []string) bool {
+	return slices.Contains([]string{"help", "--help", "-h"}, args[0]) || slices.Contains(args[1:], "--help") || slices.Contains(args[1:], "-h")
+}
 
 func main() {
 	os.Exit(dispatch(os.Args[1:], os.Stdout, os.Stderr))
@@ -38,6 +60,18 @@ func dispatch(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		fmt.Fprint(stderr, usage)
 		return 2
+	}
+	if args[0] == "help" && len(args) > 1 {
+		if args[1] != "plan" {
+			fmt.Fprint(stderr, usage)
+			return 2
+		}
+		stdout.Write(planFormat)
+		return 0
+	}
+	if isHelpRequest(args) {
+		fmt.Fprint(stdout, usage)
+		return 0
 	}
 	var err error
 	switch args[0] {
