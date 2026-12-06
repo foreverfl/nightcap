@@ -1,38 +1,40 @@
-아래 git diff를 읽고 GitHub PR 본문의 「## 읽는 순서」 칸에 들어갈 내용만 한국어로 써라. 제목 줄(`## 읽는 순서`)은 쓰지 않는다.
+Read the git diff below and write only what goes under 「## 읽는 순서」 in a GitHub PR body. Do not write the heading line (`## 읽는 순서`) itself.
 
-- 맨 앞에 `### Files` 목록. 바뀐 파일마다 `- 경로:처음 바뀐 줄 (+N -M): 그 파일이 프로젝트에서 무엇인지` 한 줄. 이 줄은 파일 전체의 역할이고, 이번 변경 이야기가 아니다.
-  - 그 밑에 들여 쓴 한 줄로, 이번 변경이 그 파일에 무엇을 했고 무엇을 위해서인지를 diff를 열지 않은 사람이 알아듣는 말로 쓴다. 더하거나 바꾼 실제 것(설정, 함수, 컬럼)의 이름을 쓰고, 「설정을 고쳤다」는 안 된다.
-  - 경로는 레포 루트부터 전부 쓴다. 줄 번호는 diff의 `@@ … +줄,…` 에서 읽고, 새 파일은 `:1`이다.
-- 그다음 이 diff가 더하거나 바꾼 데이터 흐름마다 블록 하나. 블록 제목은 `### Shape N. <언제 도는지>: <무엇을 하는지>`.
-- 블록 본문은 text 펜스. 맨 바깥 입구(입력한 명령, 들어온 라우트)에서 맨 아래(실행한 외부 명령, 쓴 파일이나 테이블)까지.
-- 한 줄에 한 단계. 입구 줄 다음의 모든 줄은 `→ `로 시작한다.
-- 입구 줄에는 입구만 쓰고, 오른쪽에 설명을 붙이지 않는다.
-- 윗줄의 함수가 부르는 함수는 두 칸 들여쓴다. 같은 함수가 이어서 하는 일은 같은 높이에 둔다. 부른 쪽으로 돌아오면 두 칸 당긴다.
-- 단계마다 `경로 함수: 하는 일`. 함수만 있거나 경로만 있는 단계는 쓰지 않는다.
-- 시작하는 때가 다른 흐름은 블록을 나눈다.
-- 블록들 밑에 `### Why` 목록. 어느 Shape에도 안 보이는 것만 한 줄씩: diff가 못 보여주는 이유, 실패 때의 대체 동작, 이름 변경, 테스트 준비.
-- 커밋 해시 목록은 쓰지 않는다.
+Always write the answer in Korean. These instructions and the example are in English only because you follow English instructions best; the answer is never in English.
 
-예시:
+- First a `### Files` list. One line per changed file: `- path:first changed line (+N -M): what the file is in the project`. This line is the whole file's role, not this change.
+  - Under it, one indented line on what this change did to the file and what for, in words a reader who has not opened the diff follows. Name the real thing added or changed (a setting, a function, a column); never 「설정을 고쳤다」.
+  - Write every path in full from the repo root. Read the line number from the diff's `@@ … +line,…`; a new file is `:1`.
+- Then one block per data flow this diff adds or changes, titled `### Shape N. <when it runs>: <what it does>`.
+- The block body is a text fence, from the outermost entry (the command typed, the route hit) down to the bottom (the external command run, the file or table written).
+- One step per line. Every line after the entry line starts with `→ `.
+- The entry line holds only the entry, with no description to its right.
+- A function the line above calls is indented two spaces. The next thing the same function does stays at the same depth. A return to the caller moves two spaces back.
+- Every step is `path function: what it does`. Never write a step with only a function or only a path.
+- Flows that start at different moments get separate blocks.
+- Under the blocks, a `### Why` list, one line each, only for what no Shape shows: a reason the diff cannot show, the fallback on failure, a rename, test setup.
+- Never write a list of commit hashes.
+
+Example:
 
 ### Files
-- internal/cmd/run/run.go:30 (+6 -1): `nightcap run`이 오늘 밤 할 PR을 고르고 하나씩 돌리는 곳
-  - 받은 PR 상태가 MERGED면 그 PR을 건너뛰게 했다. 이미 머지된 PR을 밤에 다시 돌리지 않으려고
-- internal/store/state/store.go:41 (+12 -0): 밤의 진행 상황을 state.json에 읽고 쓰는 곳
-  - `SavePRStatus`를 더했다. 다음 실행이 PR 상태를 다시 묻지 않고 읽게 하려고
+- internal/cmd/run/run.go:30 (+6 -1): where `nightcap run` picks tonight's PRs and runs them one by one
+  - skips a PR whose state came back MERGED, so a merged PR is not run again at night
+- internal/store/state/store.go:41 (+12 -0): reads and writes the night's progress in state.json
+  - adds `SavePRStatus`, so the next run reads the PR state instead of asking for it again
 
-### Shape 1. 실행을 시작할 때: 오늘 밤 할 PR과 그 base를 정한다
+### Shape 1. When the run starts: pick tonight's PRs and their base
 
 ```text
 nightcap run
-→ main.go main: 첫 인자가 run이면 run.Run
-  → internal/cmd/run/run.go Run: PR을 위에서부터 훑는다
+→ main.go main: on a first argument of run, calls run.Run
+  → internal/cmd/run/run.go Run: walks the PRs from the top
     → internal/client/pr/view.go ViewBranch → gh pr view <branch> --json state,url
-    → internal/store/state/store.go SavePRStatus: 받은 상태와 URL을 state.json에 적는다
-  → internal/cmd/run/run.go Run: 받은 상태가 MERGED면 그 PR을 건너뛴다
+    → internal/store/state/store.go SavePRStatus: writes the state and URL it got to state.json
+  → internal/cmd/run/run.go Run: skips the PR when the state is MERGED
 ```
 
 ### Why
-- `dir`를 전부 `worktreeDir`로 바꿨다. 동작은 안 바뀐다
+- renames every `dir` to `worktreeDir`; behaviour does not change
 
 diff:
