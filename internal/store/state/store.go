@@ -86,3 +86,23 @@ func SavePRStatus(path, prSlug, prURL, prState string) error {
 	current.PRs[prSlug] = pr
 	return Save(path, current)
 }
+
+// IsAccepted reports whether commitTitle of the PR prSlug ended green or read-code in the state file at path.
+func IsAccepted(path, prSlug, commitTitle string) (bool, error) {
+	current, err := Load(path)
+	if err != nil {
+		return false, err
+	}
+	return current.PRs[prSlug].Commits[commitTitle].IsAccepted(), nil
+}
+
+// StopReason returns why a commit of the PR prSlug stopped after since, or "" when none did or the file does not read.
+func StopReason(path, prSlug string, since time.Time) string {
+	current, _ := Load(path)
+	for _, commit := range current.PRs[prSlug].Commits {
+		if commit.Result == "stopped" && commit.UpdatedAt.After(since) {
+			return commit.Reason
+		}
+	}
+	return ""
+}

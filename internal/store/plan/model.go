@@ -35,6 +35,17 @@ func (planPR PR) IsPerson() bool {
 	return planPR.Mark == MarkPerson
 }
 
+// CheckedTitles returns the titles of the commits whose DONE names a check, the ones a night run takes.
+func (planPR PR) CheckedTitles() []string {
+	var titles []string
+	for _, commit := range planPR.Commits {
+		if commit.HasTest {
+			titles = append(titles, commit.Title)
+		}
+	}
+	return titles
+}
+
 // Commit is one open "- [ ]" under a PR; it becomes one commit.
 type Commit struct {
 	Repo    string // from the title's "[repo/area]" tag, e.g. "blog-v2"; empty without a tag

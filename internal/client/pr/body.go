@@ -5,6 +5,9 @@ import (
 	"slices"
 	"strings"
 	"text/template"
+
+	"nightcap/internal/store/plan"
+	"nightcap/internal/store/state"
 )
 
 //go:embed prompts/pr.md
@@ -62,6 +65,23 @@ func (input BodyInput) UniqueRisks() []string {
 		}
 	}
 	return unique
+}
+
+// BodyInputFrom returns the PR body's values: planPR's summary and every commit that ended green or read-code.
+func BodyInputFrom(planPR plan.PR, savedPR state.PR, lastCommitTitle string) BodyInput {
+	input := BodyInput{Summary: planPR.Summary, TestTail: savedPR.Commits[lastCommitTitle].TestTail}
+	for _, commit := range planPR.Commits {
+		record := savedPR.Commits[commit.Title]
+		if !record.IsAccepted() {
+			continue
+		}
+		bodyCommit := BodyCommit{Title: commit.Title, What: plan.LabelValue(commit.Body, "WHAT"), Done: plan.LabelValue(commit.Body, "DONE"), ScreenshotURL: record.ScreenshotURL}
+		if record.Result == "read-code" {
+			bodyCommit.ReadCodeReason = record.Reason
+		}
+		input.Commits = append(input.Commits, bodyCommit)
+	}
+	return input
 }
 
 // koreanReasonStarts maps the start of a reason verdict.Classify gives to the Korean the PR body shows.

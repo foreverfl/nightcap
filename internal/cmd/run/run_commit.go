@@ -31,7 +31,7 @@ func runCommit(ctx context.Context, stdout io.Writer, nightRun nightRunSettings,
 		roundStarted := time.Now()
 		result, err := claude.RunRound(ctx, claude.Round{
 			RepoDir:      repoDir,
-			Prompt:       BuildPrompt(commit.Body, failureTail, sessionID != ""),
+			Prompt:       claude.BuildPrompt(commit.Body, failureTail, sessionID != ""),
 			SessionID:    sessionID,
 			MaxTurns:     nightRun.loaded.MaxTurns,
 			AllowedTools: nightRun.loaded.AllowedTools,

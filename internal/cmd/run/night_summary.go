@@ -27,7 +27,7 @@ func sendNightSummary(ctx context.Context, loaded config.Config, repo, statePath
 		summary.PRs = append(summary.PRs, prResult)
 	}
 	if len(pickedPRs) > 0 {
-		summary.StopReason = stopReason(statePath, pickedPRs[len(pickedPRs)-1], started)
+		summary.StopReason = state.StopReason(statePath, pickedPRs[len(pickedPRs)-1].Slug, started)
 	}
 	if startUsage.Known {
 		usageJSON, _ := claude.Usage(ctx)
@@ -65,15 +65,4 @@ func prSummary(statePath string, planPR plan.PR) (notify.PR, error) {
 		}
 	}
 	return prResult, nil
-}
-
-// stopReason returns why a commit of planPR stopped after started, or "" when none did during this run.
-func stopReason(statePath string, planPR plan.PR, started time.Time) string {
-	saved, _ := state.Load(statePath)
-	for _, commit := range saved.PRs[planPR.Slug].Commits {
-		if commit.Result == "stopped" && commit.UpdatedAt.After(started) {
-			return commit.Reason
-		}
-	}
-	return ""
 }
