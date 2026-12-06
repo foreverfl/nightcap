@@ -22,6 +22,7 @@ dependencies: [go.mod, go.sum]
   - 영역마다 줄을 나누면 그 영역 태그가 붙은 커밋에 그 줄이 돈다. 영역에 줄이 없는 커밋은 건너뛰고, 실행 화면에 `skip  <제목>: no test command for area <영역>`이 찍힌다.
 - `protected`: 에이전트가 더할 수는 있지만 고치거나 지울 수 없는 계약 파일.
 - `dependencies`: 에이전트가 건드릴 수 없는 의존성 파일.
+- `screenshots_dir`(없어도 됨): e2e 테스트가 그림을 남기는 폴더. 레포 루트부터 쓴다. 예: `web/test-results`. 없으면 PR에 그림이 실리지 않는다. 아래 「화면 그림」 참고.
 - `protected` · `dependencies`의 패턴이 파일에 맞는 규칙:
   - `/`가 없으면: 어느 폴더에 있든 파일 이름. `*_test.go`는 `internal/feed/feed_test.go`를 잡는다
   - `/`가 있으면: 레포 루트부터의 경로 전체
@@ -64,3 +65,26 @@ HTTP로 메모를 보고 더할 수 있게 해서, 웹 화면이 부를 곳을 �
 - `DONE`에는 커밋을 증명하는 테스트 이름을 쓴다: `hurl` · `go test` · `make check` · `cargo test` · `npm test` · `playwright test`.
 - `DONE`에 테스트 이름이 없는 커밋은 사람 몫이다. 야간 실행은 건너뛴다.
 - `WHERE`는 커밋이 건드려도 되는 파일 목록이다. 그 밖의 파일을 고치면 PR 위험 칸에 적힌다.
+
+## 화면 그림
+
+```markdown
+- [ ] [blog-v2/front] 첫 화면에 순위 표를 보인다
+  - WHERE web/src/pages/index.astro, web/e2e/home.spec.ts
+  - DONE  npx playwright test e2e/home.spec.ts 통과
+```
+
+- 초록이 된 커밋의 그림은 셋이 다 맞을 때 PR 본문의 `## Screens` 밑에 실린다:
+  - 커밋의 영역이 `front`다
+  - 프론트매터에 `screenshots_dir`이 있다
+  - `WHERE`에 spec 파일(`*.spec.ts`)이 있다
+- 그림은 두 단계로 옮겨진다:
+  - nightcap이 `<screenshots_dir>/<spec 이름>-*/test-finished-1.png`를 집는다. `home.spec.ts`면 `web/test-results/home-*/test-finished-1.png`
+  - 같은 레포의 `nightcap-screens` 브랜치에 `<레포 폴더>/<slug>/<커밋 번호>.png`로 push하고, PR은 그것을 push한 커밋을 가리킨다
+- 미리 해 둘 것 셋:
+  - Playwright 설정의 `screenshot: "on"`. 그래야 테스트마다 `test-finished-1.png`가 남는다
+  - 자기 전에 띄워 둔 로컬 사이트. e2e 테스트가 열 페이지가 있어야 한다
+  - e2e 테스트를 돌리는 `test:`의 `front` 줄
+- 그림은 테스트가 끝난 순간의 화면이고, 눈에 보이는 높이만 찍힌다. 커밋이 바꾼 곳이 페이지 아래에 있으면, 테스트가 끝나기 전에 거기까지 스크롤해야 한다.
+- 그림은 레포를 볼 수 있는 사람 모두에게 보인다.
+- 그림이 없으면 PR에 그림이 없을 뿐이고, push에 실패하면 `screenshot: skipped (…)`만 찍힌다. 어느 쪽이든 그 밤은 계속된다.
