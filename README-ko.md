@@ -25,6 +25,8 @@ nightcap update                                        # install.sh와 같은 �
 nightcap version
 ```
 
+`nightcap run`은 계획의 레포 폴더에서 PR 브랜치로 바꿔 가며 고친다. 그래서 띄워 둔 로컬 화면에 밤에 고친 것이 그대로 보인다. 레포에 커밋 안 한 변경이 있으면 시작하지 않고, 끝나면 커밋 안 한 변경을 지우고 시작할 때의 브랜치로 돌아간다. git이 무시하는 파일(`.env.local` 같은 것)은 지우지 않고, 시작할 때마다 아래 `ignored/`에 사본을 떠 둔다.
+
 ## 설정
 
 ### 계획 파일
@@ -101,7 +103,7 @@ nightcap은 대상 레포에 브랜치 말고 아무것도 쓰지 않는다. 나
     run.log                                 실행이 화면에 찍은 줄. 아침에 읽는 것은 이 파일
     events.jsonl                            언제 무슨 일이 있었나, 한 줄에 JSON 하나
     <slug>/commit1-round1.jsonl             커밋 하나의 한 바퀴에서 claude가 낸 원본
-~/.cache/nightcap/<레포 폴더 이름>/worktrees/<slug>   PR을 만드는 worktree. nightcap clean이 지운다
+  ignored/web/.env.local                    git이 무시하는 낱개 파일의 사본. run을 시작할 때마다 덮어쓴다
 ```
 
-`XDG_CONFIG_HOME` · `XDG_DATA_HOME` · `XDG_CACHE_HOME`이 있으면 설정 · 기록 · worktree 폴더가 그 밑으로 간다. 옛 버전이 기록 폴더에 남긴 `logs/`와 `runs/<날짜>/<시각>.jsonl`은 그대로 둔다.
+`XDG_CONFIG_HOME` · `XDG_DATA_HOME` · `XDG_CACHE_HOME`이 있으면 설정 · 기록 · 캐시 폴더가 그 밑으로 간다. 옛 버전이 기록 폴더에 남긴 `logs/`와 `runs/<날짜>/<시각>.jsonl`은 그대로 둔다.

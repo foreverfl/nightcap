@@ -25,6 +25,8 @@ nightcap update                                        # replaces ~/.local/bin/n
 nightcap version
 ```
 
+`nightcap run` works in the plan's repo folder, switching to each PR's branch, so the local site you left running shows what the night changed. It does not start when the repo has uncommitted changes, and when it ends it throws away uncommitted changes and switches back to the branch it started on. Files git ignores (such as `.env.local`) are never removed, and each run copies them to `ignored/` below before it starts.
+
 ## Setup
 
 ### Plan file
@@ -101,7 +103,7 @@ nightcap writes nothing into your repo but the branch. Everything else lives her
     run.log                                 the lines the run printed; read this one in the morning
     events.jsonl                            what happened and when, one JSON line each
     <slug>/commit1-round1.jsonl             claude's raw output for one round of one commit
-~/.cache/nightcap/<repo folder>/worktrees/<slug>   the worktree a PR is built in; nightcap clean removes it
+  ignored/web/.env.local                    copies of the single files git ignores; overwritten each time a run starts
 ```
 
 `XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME` move the config, data and cache folders when set. Older versions left `logs/` and `runs/<date>/<time>.jsonl` in the data folder; nightcap leaves them as they are.

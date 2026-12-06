@@ -25,6 +25,8 @@ nightcap update                                        # install.sh と同じ方
 nightcap version
 ```
 
+`nightcap run` は計画のリポジトリのフォルダで、PR のブランチに切り替えながら直す。だから起動しておいたローカルの画面に、夜に直したものがそのまま見える。リポジトリにコミットしていない変更があれば始めず、終わるとコミットしていない変更を消して、始めたときのブランチに戻る。git が無視するファイル（`.env.local` など）は消さず、始めるたびに下の `ignored/` にコピーを取っておく。
+
 ## 設定
 
 ### 計画ファイル
@@ -94,7 +96,7 @@ nightcap は対象リポジトリにブランチ以外何も書かない。そ�
     run.log                                 実行が画面に出した行。朝に読むのはこのファイル
     events.jsonl                            いつ何が起きたか、1 行に JSON 1 つ
     <slug>/commit1-round1.jsonl             コミット 1 つの 1 ラウンドで claude が出した生の出力
-~/.cache/nightcap/<リポジトリのフォルダ名>/worktrees/<slug>   PR を作る worktree。nightcap clean が消す
+  ignored/web/.env.local                    git が無視する単独ファイルのコピー。run を始めるたびに上書きする
 ```
 
-`XDG_CONFIG_HOME` · `XDG_DATA_HOME` · `XDG_CACHE_HOME` があれば、設定・記録・worktree のフォルダはその下に置く。旧バージョンが記録フォルダに残した `logs/` と `runs/<日付>/<時刻>.jsonl` はそのまま残す。
+`XDG_CONFIG_HOME` · `XDG_DATA_HOME` · `XDG_CACHE_HOME` があれば、設定・記録・キャッシュのフォルダはその下に置く。旧バージョンが記録フォルダに残した `logs/` と `runs/<日付>/<時刻>.jsonl` はそのまま残す。
