@@ -1,41 +1,6 @@
 package git
 
-import (
-	"os"
-	"path/filepath"
-	"strings"
-)
-
-// AddWorktree checks branch out in worktreeDir and returns that folder.
-// A new branch starts from base; an existing folder or branch is reused as it is.
-func AddWorktree(repo, base, branch, worktreeDir string) (string, error) {
-	if _, err := os.Stat(worktreeDir); err == nil {
-		return worktreeDir, nil
-	}
-	args := []string{"worktree", "add", worktreeDir, branch}
-	if !branchExists(repo, branch) {
-		args = []string{"worktree", "add", "-b", branch, worktreeDir, base}
-	}
-	if _, err := runGit(repo, args...); err != nil {
-		return "", err
-	}
-	return worktreeDir, nil
-}
-
-// RemoveWorktree deletes the worktree at worktreeDir, uncommitted changes included; the branch stays.
-func RemoveWorktree(repo, worktreeDir string) error {
-	_, err := runGit(repo, "worktree", "remove", "--force", worktreeDir)
-	return err
-}
-
-// RepoOf returns the main repo folder that the worktree at worktreeDir belongs to.
-func RepoOf(worktreeDir string) (string, error) {
-	commonGitDir, err := runGit(worktreeDir, "rev-parse", "--path-format=absolute", "--git-common-dir")
-	if err != nil {
-		return "", err
-	}
-	return filepath.Dir(strings.TrimSpace(commonGitDir)), nil
-}
+import "strings"
 
 // WorktreeBranch returns the name of the branch checked out in worktreeDir.
 func WorktreeBranch(worktreeDir string) (string, error) {
@@ -50,15 +15,6 @@ func DeleteBranch(repo, branch string) error {
 	}
 	_, err := runGit(repo, "branch", "-D", branch)
 	return err
-}
-
-// ListWorktrees returns one line per worktree of repo, as `git worktree list` prints them.
-func ListWorktrees(repo string) ([]string, error) {
-	output, err := runGit(repo, "worktree", "list")
-	if err != nil {
-		return nil, err
-	}
-	return strings.Split(strings.TrimSpace(output), "\n"), nil
 }
 
 // RestoreBranch throws away repo's uncommitted changes and untracked files, keeping the ignored ones, and checks branch out again.
