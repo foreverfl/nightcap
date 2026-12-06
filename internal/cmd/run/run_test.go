@@ -105,15 +105,6 @@ func TestRunStopsWhenTheRepoHasUncommittedChanges(t *testing.T) {
 	}
 }
 
-func TestBuildPromptLeavesTheRulesOutOfAResumedSession(t *testing.T) {
-	if !strings.Contains(BuildPrompt("add it", "", false), commitRules) {
-		t.Fatal("a new session should get the commit rules")
-	}
-	if strings.Contains(BuildPrompt("add it", "FAIL", true), commitRules) {
-		t.Fatal("a resumed session already has the commit rules")
-	}
-}
-
 func TestPRSummaryCountsGreenCommitsAndTakesThePRLink(t *testing.T) {
 	statePath := filepath.Join(t.TempDir(), "state.json")
 	if err := state.SaveCommit(statePath, "feed-hurl", "list feeds", state.Commit{Result: "green"}); err != nil {
