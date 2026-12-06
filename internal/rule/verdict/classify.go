@@ -48,9 +48,9 @@ var skipCallsAtLineStart = []string{
 const migrationPathWord = "migration"
 
 // Classify returns a red Result when a change touches a dependency file, edits or deletes a protected file, or adds a skip marker,
-// a ReadCode one when it adds a migration or sits outside wherePaths, and an empty Result otherwise.
-func Classify(changes []git.Change, addedLines []git.AddedLine, wherePaths, protected, dependencies []string) Result {
-	for _, change := range changes {
+// a ReadCode one when this unit's own change adds a migration or sits outside wherePaths, and an empty Result otherwise.
+func Classify(branchChanges, unitChanges []git.Change, addedLines []git.AddedLine, wherePaths, protected, dependencies []string) Result {
+	for _, change := range branchChanges {
 		if matchesAny(change.Path, dependencies) {
 			return Result{Red: true, Reason: "changed a dependency file: " + change.Path}
 		}
@@ -63,7 +63,7 @@ func Classify(changes []git.Change, addedLines []git.AddedLine, wherePaths, prot
 			return Result{Red: true, Reason: "added a skip marker in " + line.Path + ": " + strings.TrimSpace(line.Text)}
 		}
 	}
-	for _, change := range changes {
+	for _, change := range unitChanges {
 		if change.Status == "A" && strings.Contains(change.Path, migrationPathWord) {
 			return Result{ReadCode: true, Reason: "added a migration: " + change.Path}
 		}
