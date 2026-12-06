@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"strings"
 	"testing"
 )
 
@@ -12,6 +13,26 @@ func TestDispatchVersionPrintsTheBuiltInVersion(t *testing.T) {
 	}
 	if stdout.String() != "nightcap dev\n" {
 		t.Fatalf("stdout = %q, want %q", stdout.String(), "nightcap dev\n")
+	}
+}
+
+func TestDispatchHelpPrintsOneLinePerCommand(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	if code := dispatch([]string{"help"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("exit code = %d, want 0", code)
+	}
+	if !strings.HasPrefix(stdout.String(), "nightcap run <plan>") {
+		t.Fatalf("stdout should start with nightcap run <plan>, got %q", stdout.String())
+	}
+}
+
+func TestDispatchHelpAfterACommandPrintsTheListInsteadOfRunning(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	if code := dispatch([]string{"run", "--help"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("exit code = %d, want 0", code)
+	}
+	if stderr.String() != "" {
+		t.Fatalf("stderr should be empty, got %q", stderr.String())
 	}
 }
 
