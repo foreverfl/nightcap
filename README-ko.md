@@ -16,9 +16,9 @@ curl -fsSL https://raw.githubusercontent.com/foreverfl/nightcap/main/install.sh 
 
 ```sh
 nightcap run ~/work/todolist/blog-v2/commit-bot.md     # 열린 커밋을 PR 순서대로 전부 돌린다. 다 끝나거나, 커밋이 실패하거나, 사용량이 차면 멈춘다
-nightcap status ~/work/todolist/blog-v2/commit-bot.md  # 계획의 레포와 그 워크트리를 찍는다
+nightcap status ~/work/todolist/blog-v2/commit-bot.md  # 계획의 레포와 그 레포의 지금 브랜치를 찍는다
 nightcap lint ~/work/todolist/blog-v2/commit-bot.md    # 밤 실행이 쓸 수 없는 것을 찍는다
-nightcap clean                                         # nightcap이 ~/.cache/nightcap에 남긴 워크트리를 전부 지운다. 원격 브랜치도 지워서 열린 PR이 닫힌다
+nightcap clean                                         # ~/.local/share/nightcap 밑의 state.json을 전부 지운다. 다음 run은 유닛을 처음부터 다시 돈다. 기록과 사본은 남는다
 nightcap init                                          # 예시 설정을 ~/.config/nightcap/nightcap.yml에 쓴다
 nightcap config                                        # 그 파일을 $VISUAL이나 $EDITOR로 연다
 nightcap update                                        # install.sh와 같은 방법으로 ~/.local/bin/nightcap을 최신 릴리스로 바꾼다
@@ -106,4 +106,4 @@ nightcap은 대상 레포에 브랜치 말고 아무것도 쓰지 않는다. 나
   ignored/web/.env.local                    git이 무시하는 낱개 파일의 사본. run을 시작할 때마다 덮어쓴다
 ```
 
-`XDG_CONFIG_HOME` · `XDG_DATA_HOME` · `XDG_CACHE_HOME`이 있으면 설정 · 기록 · 캐시 폴더가 그 밑으로 간다. 옛 버전이 기록 폴더에 남긴 `logs/`와 `runs/<날짜>/<시각>.jsonl`은 그대로 둔다.
+`XDG_CONFIG_HOME` · `XDG_DATA_HOME`이 있으면 설정 · 기록 폴더가 그 밑으로 간다. 옛 버전이 기록 폴더에 남긴 `logs/`와 `runs/<날짜>/<시각>.jsonl`은 그대로 둔다.

@@ -35,7 +35,7 @@ type nightRunSettings struct {
 	runPath     string        // this run's events file
 }
 
-// Run goes down the plan file args[0] PR by PR, running every open commit in a worktree of the frontmatter's repo, until nothing is left or a commit is not accepted.
+// Run goes down the plan file args[0] PR by PR, running every open commit in the frontmatter's repo folder, until nothing is left or a commit is not accepted.
 // version is this binary's release tag; a newer one on GitHub gets one line before the work starts.
 // Cancelling ctx stops claude and the test where they are; the run then ends as it does on Ctrl+C.
 // It fails when no plan file is named or the frontmatter leaves a key out, and when the config, git, claude or sh fails.
@@ -63,7 +63,7 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 	if isDirty {
 		return fmt.Errorf("run: %s has uncommitted changes", meta.Repo)
 	}
-	startBranch, err := git.WorktreeBranch(meta.Repo)
+	startBranch, err := git.CurrentBranch(meta.Repo)
 	if err != nil {
 		return err
 	}
@@ -218,7 +218,7 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 	if err := git.SwitchBranch(nightRun.frontmatter.Repo, base, branch); err != nil {
 		return picked, false, err
 	}
-	worktreeDir := nightRun.frontmatter.Repo
+	repoDir := nightRun.frontmatter.Repo
 	fmt.Fprintln(stdout, planPath)
 	indent.Fprintf(stdout, 1, "branch: %s\n", branch)
 	for _, commit := range planPR.Commits {
@@ -250,7 +250,7 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 			indent.Fprintf(stdout, 1, "stop: %s\n", reason)
 			return picked, false, state.SaveCommit(nightRun.statePath, planPR.Slug, commit.Title, state.Commit{Result: "stopped", Reason: reason})
 		}
-		if err := runCommit(ctx, stdout, nightRun, worktreeDir, base, planPR.Slug, index+1, commit); err != nil {
+		if err := runCommit(ctx, stdout, nightRun, repoDir, base, planPR.Slug, index+1, commit); err != nil {
 			return picked, false, err
 		}
 		accepted, err := isAccepted(nightRun.statePath, planPR.Slug, commit.Title)
@@ -260,11 +260,11 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 		if !accepted {
 			return picked, false, nil // red, blocked or stopped: the commits below stand on this one
 		}
-		if err := openPR(ctx, stdout, nightRun, worktreeDir, base, stackBelow[planPR.Slug], planPR, commit.Title, hasPR[planPR.Slug]); err != nil {
+		if err := openPR(ctx, stdout, nightRun, repoDir, base, stackBelow[planPR.Slug], planPR, commit.Title, hasPR[planPR.Slug]); err != nil {
 			return picked, false, err
 		}
 		hasPR[planPR.Slug] = true
-		if err := labelWhenFinished(ctx, stdout, nightRun.statePath, worktreeDir, planPR, nightRun.loaded); err != nil {
+		if err := labelWhenFinished(ctx, stdout, nightRun.statePath, repoDir, planPR, nightRun.loaded); err != nil {
 			return picked, false, err
 		}
 	}

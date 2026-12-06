@@ -20,7 +20,7 @@ import (
 
 // runCommit runs claude and the test on one commit until the test is green or MaxRounds is spent.
 // It prints "blocked" when the rounds run out, the same failure comes back twice, or claude stops before Done.
-func runCommit(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, worktreeDir, base, slug string, number int, commit plan.Commit) error {
+func runCommit(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, repoDir, base, slug string, number int, commit plan.Commit) error {
 	failureTail := ""
 	sessionID := ""
 	record := state.Commit{}
@@ -30,7 +30,7 @@ func runCommit(ctx context.Context, stdout io.Writer, nightRun nightRunSettings,
 		logPath := filepath.Join(filepath.Dir(nightRun.runPath), slug, fmt.Sprintf("commit%d-round%d.jsonl", number, round))
 		roundStarted := time.Now()
 		result, err := claude.RunRound(ctx, claude.Round{
-			WorktreeDir:  worktreeDir,
+			RepoDir:      repoDir,
 			Prompt:       BuildPrompt(commit.Body, failureTail, sessionID != ""),
 			SessionID:    sessionID,
 			MaxTurns:     nightRun.loaded.MaxTurns,
@@ -70,7 +70,7 @@ func runCommit(ctx context.Context, stdout io.Writer, nightRun nightRunSettings,
 		}
 		// 1. Test: run the frontmatter's test command for this unit's area (pass or not)
 		testCommand, _ := nightRun.frontmatter.Test.CommandFor(commit.Area)
-		tested, err := test.Run(ctx, worktreeDir, testCommand)
+		tested, err := test.Run(ctx, repoDir, testCommand)
 		if err != nil {
 			return err
 		}
@@ -80,7 +80,7 @@ func runCommit(ctx context.Context, stdout io.Writer, nightRun nightRunSettings,
 		record.Result, record.Reason, record.TestTail = "red", "", tested.Tail
 		// 2. Verdict: sort what the branch changed by the rules in verdict/classify.go
 		if tested.Green {
-			verdict, err := classifyBranch(stdout, worktreeDir, base, nightRun.frontmatter, commit)
+			verdict, err := classifyBranch(stdout, repoDir, base, nightRun.frontmatter, commit)
 			if err != nil {
 				return err
 			}
@@ -93,7 +93,7 @@ func runCommit(ctx context.Context, stdout io.Writer, nightRun nightRunSettings,
 			}
 			appendEvent(nightRun.runPath, events.Event{Kind: "verdict", At: time.Now(), PR: slug, Commit: commit.Title, Result: record.Result, Reason: verdict.Reason})
 			if !verdict.Red {
-				record.ScreenshotURL = uploadScreenshot(stdout, nightRun.frontmatter, worktreeDir, slug, number, commit)
+				record.ScreenshotURL = uploadScreenshot(stdout, nightRun.frontmatter, repoDir, slug, number, commit)
 				return state.SaveCommit(nightRun.statePath, slug, commit.Title, record)
 			}
 			failure = verdict.Reason
@@ -130,15 +130,15 @@ func color(green bool) string {
 }
 
 // classifyBranch prints the files the branch changed and returns the verdict on them.
-func classifyBranch(stdout io.Writer, worktreeDir, base string, meta plan.Meta, commit plan.Commit) (verdict.Result, error) {
-	changes, err := git.ChangedFiles(worktreeDir, base)
+func classifyBranch(stdout io.Writer, repoDir, base string, meta plan.Meta, commit plan.Commit) (verdict.Result, error) {
+	changes, err := git.ChangedFiles(repoDir, base)
 	if err != nil {
 		return verdict.Result{}, err
 	}
 	for _, change := range changes {
 		indent.Fprintf(stdout, 1, "%s %s\n", change.Status, change.Path)
 	}
-	addedLines, err := git.AddedLines(worktreeDir, base)
+	addedLines, err := git.AddedLines(repoDir, base)
 	if err != nil {
 		return verdict.Result{}, err
 	}

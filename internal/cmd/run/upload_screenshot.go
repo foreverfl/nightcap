@@ -15,11 +15,11 @@ import (
 
 // uploadScreenshot pushes the screenshot a green front unit's e2e test left, prints its address and returns it.
 // It returns "" when there is nothing to push or the push failed; a failure is only printed, so a screenshot never stops the night.
-func uploadScreenshot(stdout io.Writer, meta plan.Meta, worktreeDir, slug string, number int, commit plan.Commit) string {
+func uploadScreenshot(stdout io.Writer, meta plan.Meta, repoDir, slug string, number int, commit plan.Commit) string {
 	if commit.Area != "front" || meta.ScreenshotsDir == "" {
 		return ""
 	}
-	screenshotPath, isFound := findScreenshotPath(filepath.Join(worktreeDir, meta.ScreenshotsDir), verdict.WherePaths(commit.Body))
+	screenshotPath, isFound := findScreenshotPath(filepath.Join(repoDir, meta.ScreenshotsDir), verdict.WherePaths(commit.Body))
 	if !isFound {
 		return ""
 	}

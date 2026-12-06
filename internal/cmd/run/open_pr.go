@@ -19,26 +19,26 @@ import (
 )
 
 // openPR pushes planPR's branch and opens its PR, or rewrites the body when hasPR. The caller has checked that commitTitle was accepted.
-func openPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, worktreeDir, base string, stackBelow []string, planPR plan.PR, commitTitle string, hasPR bool) error {
+func openPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, repoDir, base string, stackBelow []string, planPR plan.PR, commitTitle string, hasPR bool) error {
 	saved, err := state.Load(nightRun.statePath)
 	if err != nil {
 		return err
 	}
 	branch := planPR.Type + "/" + planPR.Slug
-	if err := git.Push(worktreeDir, branch); err != nil {
+	if err := git.Push(repoDir, branch); err != nil {
 		return err
 	}
-	changes, err := git.ChangedFiles(worktreeDir, base)
+	changes, err := git.ChangedFiles(repoDir, base)
 	if err != nil {
 		return err
 	}
-	addedLines, err := git.AddedLines(worktreeDir, base)
+	addedLines, err := git.AddedLines(repoDir, base)
 	if err != nil {
 		return err
 	}
 	input := bodyInput(planPR, saved.PRs[planPR.Slug], commitTitle)
 	input.Risks = pr.RiskLines(changes, addedLines)
-	diff, err := git.Diff(worktreeDir, base)
+	diff, err := git.Diff(repoDir, base)
 	if err != nil {
 		return err
 	}
@@ -54,12 +54,12 @@ func openPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, wo
 	if err != nil {
 		return err
 	}
-	appToken, err := appToken(ctx, nightRun.loaded, worktreeDir)
+	appToken, err := appToken(ctx, nightRun.loaded, repoDir)
 	if err != nil {
 		return err
 	}
 	if hasPR {
-		return pr.EditBody(worktreeDir, appToken, branch, body)
+		return pr.EditBody(repoDir, appToken, branch, body)
 	}
 	title := planPR.Title
 	if slices.Contains(nightRun.loaded.Lang, "en") {
@@ -68,14 +68,14 @@ func openPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, wo
 			title = english
 		}
 	}
-	prURL, err := pr.Create(worktreeDir, appToken, base, planPR.Type+": "+title, body)
+	prURL, err := pr.Create(repoDir, appToken, base, planPR.Type+": "+title, body)
 	if err != nil {
 		return err
 	}
 	indent.Fprintf(stdout, 1, "PR: %s\n", prURL)
 	appendEvent(nightRun.runPath, events.Event{Kind: "pr_open", At: time.Now(), PR: planPR.Slug, Commit: commitTitle, URL: prURL})
 	if len(stackBelow) > 0 {
-		if err := pr.LinkStack(worktreeDir, appToken, append(stackBelow, prURL)); err != nil {
+		if err := pr.LinkStack(repoDir, appToken, append(stackBelow, prURL)); err != nil {
 			return err
 		}
 	}
@@ -121,7 +121,7 @@ func bodyInput(planPR plan.PR, savedPR state.PR, lastCommitTitle string) pr.Body
 }
 
 // labelWhenFinished adds, once every commit is done, the label the PR's mark names, and turns on auto-merge for 🤖.
-func labelWhenFinished(ctx context.Context, stdout io.Writer, statePath, worktreeDir string, planPR plan.PR, loaded config.Config) error {
+func labelWhenFinished(ctx context.Context, stdout io.Writer, statePath, repoDir string, planPR plan.PR, loaded config.Config) error {
 	saved, err := state.Load(statePath)
 	if err != nil {
 		return err
@@ -133,16 +133,16 @@ func labelWhenFinished(ctx context.Context, stdout io.Writer, statePath, worktre
 	}
 	branch := planPR.Type + "/" + planPR.Slug
 	label := pr.ReadingLabel(planPR.Mark)
-	appToken, err := appToken(ctx, loaded, worktreeDir)
+	appToken, err := appToken(ctx, loaded, repoDir)
 	if err != nil {
 		return err
 	}
-	if err := pr.AddLabel(worktreeDir, appToken, branch, label); err != nil {
+	if err := pr.AddLabel(repoDir, appToken, branch, label); err != nil {
 		return err
 	}
 	indent.Fprintf(stdout, 1, "label: %s\n", label)
 	if planPR.Mark == plan.MarkAuto {
-		if err := pr.EnableAutoMerge(worktreeDir, appToken, branch, loaded.MergeMethod); err != nil {
+		if err := pr.EnableAutoMerge(repoDir, appToken, branch, loaded.MergeMethod); err != nil {
 			return err
 		}
 		indent.Fprintf(stdout, 1, "auto-merge: %s\n", branch)

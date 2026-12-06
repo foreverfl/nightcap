@@ -9,8 +9,8 @@ type Change struct {
 }
 
 // ChangedFiles lists the files the branch changed since it left base; a rename comes back as a D and an A.
-func ChangedFiles(worktreeDir, base string) ([]Change, error) {
-	output, err := runGit(worktreeDir, "diff", "--name-status", "--no-renames", base+"...HEAD")
+func ChangedFiles(repoDir, base string) ([]Change, error) {
+	output, err := runGit(repoDir, "diff", "--name-status", "--no-renames", base+"...HEAD")
 	if err != nil {
 		return nil, err
 	}
@@ -32,8 +32,8 @@ type AddedLine struct {
 }
 
 // AddedLines returns every line the branch added since it left base, each with the file it is in.
-func AddedLines(worktreeDir, base string) ([]AddedLine, error) {
-	output, err := runGit(worktreeDir, "diff", "--unified=0", base+"...HEAD")
+func AddedLines(repoDir, base string) ([]AddedLine, error) {
+	output, err := runGit(repoDir, "diff", "--unified=0", base+"...HEAD")
 	if err != nil {
 		return nil, err
 	}
@@ -52,6 +52,6 @@ func AddedLines(worktreeDir, base string) ([]AddedLine, error) {
 }
 
 // Diff returns the branch's whole diff since it left base.
-func Diff(worktreeDir, base string) (string, error) {
-	return runGit(worktreeDir, "diff", base+"...HEAD")
+func Diff(repoDir, base string) (string, error) {
+	return runGit(repoDir, "diff", base+"...HEAD")
 }

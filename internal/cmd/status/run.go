@@ -10,7 +10,7 @@ import (
 	"nightcap/internal/store/plan"
 )
 
-// Run prints the repo the frontmatter of the plan file args[0] names, and that repo's worktrees.
+// Run prints the repo the frontmatter of the plan file args[0] names, and the branch that repo is on.
 // It fails when no plan file is named, the plan or its frontmatter does not read, or git fails.
 func Run(args []string, stdout io.Writer) error {
 	if len(args) == 0 {
@@ -27,13 +27,11 @@ func Run(args []string, stdout io.Writer) error {
 	if meta.Repo == "" {
 		return errors.New("status: the plan's frontmatter needs repo")
 	}
-	worktrees, err := git.ListWorktrees(meta.Repo)
+	currentBranch, err := git.CurrentBranch(meta.Repo)
 	if err != nil {
 		return err
 	}
 	fmt.Fprintln(stdout, meta.Repo)
-	for _, line := range worktrees {
-		fmt.Fprintln(stdout, "  "+line)
-	}
+	fmt.Fprintln(stdout, "  "+currentBranch)
 	return nil
 }

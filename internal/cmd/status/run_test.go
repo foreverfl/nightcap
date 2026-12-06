@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 )
 
@@ -24,9 +23,11 @@ func TestStatusPrintsTheFrontmatterRepo(t *testing.T) {
 		t.Fatal(err)
 	}
 	var stdout bytes.Buffer
-	// each worktree line is git worktree list's own "<path>  <commit> [main]"
-	if err := Run([]string{planPath}, &stdout); err != nil || !strings.HasPrefix(stdout.String(), repo+"\n") || !strings.Contains(stdout.String(), "[main]") {
-		t.Fatalf("want the repo line, then its main worktree; got %v %q", err, stdout.String())
+	if err := Run([]string{planPath}, &stdout); err != nil {
+		t.Fatal(err)
+	}
+	if want := repo + "\n  main\n"; stdout.String() != want {
+		t.Fatalf("got %q, want %q", stdout.String(), want)
 	}
 }
 

@@ -6,7 +6,7 @@ func editArgs(branch, bodyPath string) []string {
 }
 
 // EditBody replaces the body of the PR whose head is branch.
-func EditBody(worktreeDir, appToken, branch, body string) error {
-	_, err := runGhWithBody(worktreeDir, appToken, body, func(bodyPath string) []string { return editArgs(branch, bodyPath) })
+func EditBody(repoDir, appToken, branch, body string) error {
+	_, err := runGhWithBody(repoDir, appToken, body, func(bodyPath string) []string { return editArgs(branch, bodyPath) })
 	return err
 }

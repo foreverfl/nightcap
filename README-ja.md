@@ -16,9 +16,9 @@ curl -fsSL https://raw.githubusercontent.com/foreverfl/nightcap/main/install.sh 
 
 ```sh
 nightcap run ~/work/todolist/blog-v2/commit-bot.md     # 残っているコミットを PR の順にすべて実行する。終わるか、コミットが失敗するか、使用量が上限に達すると止まる
-nightcap status ~/work/todolist/blog-v2/commit-bot.md  # 計画のリポジトリとその worktree を表示する
+nightcap status ~/work/todolist/blog-v2/commit-bot.md  # 計画のリポジトリと、そのリポジトリの今のブランチを表示する
 nightcap lint ~/work/todolist/blog-v2/commit-bot.md    # 夜の実行で使えないものを表示する
-nightcap clean                                         # nightcap が ~/.cache/nightcap に残した worktree をすべて削除する
+nightcap clean                                         # ~/.local/share/nightcap の下の state.json をすべて削除する。次の run はユニットを最初からやり直す。記録とコピーは残る
 nightcap init                                          # 設定の例を ~/.config/nightcap/nightcap.yml に書く
 nightcap config                                        # そのファイルを $VISUAL か $EDITOR で開く
 nightcap update                                        # install.sh と同じ方法で ~/.local/bin/nightcap を最新リリースに置き換える
@@ -99,4 +99,4 @@ nightcap は対象リポジトリにブランチ以外何も書かない。そ�
   ignored/web/.env.local                    git が無視する単独ファイルのコピー。run を始めるたびに上書きする
 ```
 
-`XDG_CONFIG_HOME` · `XDG_DATA_HOME` · `XDG_CACHE_HOME` があれば、設定・記録・キャッシュのフォルダはその下に置く。旧バージョンが記録フォルダに残した `logs/` と `runs/<日付>/<時刻>.jsonl` はそのまま残す。
+`XDG_CONFIG_HOME` · `XDG_DATA_HOME` があれば、設定・記録のフォルダはその下に置く。旧バージョンが記録フォルダに残した `logs/` と `runs/<日付>/<時刻>.jsonl` はそのまま残す。

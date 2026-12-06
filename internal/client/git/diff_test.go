@@ -24,8 +24,8 @@ func commitFile(t *testing.T, dir, name, content string) {
 }
 
 func TestChangedFilesListsOneAddedFile(t *testing.T) {
-	dir, err := AddWorktree(oneRepo(t), "main", "feat/feed", filepath.Join(t.TempDir(), "feed"))
-	if err != nil {
+	dir := oneRepo(t)
+	if err := SwitchBranch(dir, "main", "feat/feed"); err != nil {
 		t.Fatal(err)
 	}
 	commitFile(t, dir, "feed.go", "package feed\n")
@@ -39,8 +39,8 @@ func TestChangedFilesListsOneAddedFile(t *testing.T) {
 }
 
 func TestAddedLinesReturnsTheOneAddedLine(t *testing.T) {
-	dir, err := AddWorktree(oneRepo(t), "main", "feat/feed", filepath.Join(t.TempDir(), "feed"))
-	if err != nil {
+	dir := oneRepo(t)
+	if err := SwitchBranch(dir, "main", "feat/feed"); err != nil {
 		t.Fatal(err)
 	}
 	commitFile(t, dir, "feed.go", "package feed\n")
