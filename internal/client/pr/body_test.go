@@ -39,6 +39,32 @@ func TestBuildBodyListsCommitsAndTheReadCodeReason(t *testing.T) {
 	}
 }
 
+func TestBuildBodyPutsAScreenshotUnderScreens(t *testing.T) {
+	body, err := BuildBody(BodyInput{
+		Summary: "피드를 보여 준다",
+		Commits: []BodyCommit{
+			{Title: "피드 화면", ScreenshotURL: "https://github.com/foreverfl/blog-v2/blob/nightcap-screens/blog-v2/feed/1.png?raw=true"},
+			{Title: "피드 목록"},
+		},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Join([]string{
+		"## What",
+		"피드를 보여 준다",
+		"",
+		"## Screens",
+		"### 피드 화면",
+		"![피드 화면](https://github.com/foreverfl/blog-v2/blob/nightcap-screens/blog-v2/feed/1.png?raw=true)",
+		"",
+		"## Review order",
+	}, "\n")
+	if !strings.HasPrefix(body, want) {
+		t.Fatalf("got:\n%s\nwant it to start with:\n%s", body, want)
+	}
+}
+
 func TestBuildBodyListsAReasonTwoCommitsShareOnce(t *testing.T) {
 	body, err := BuildBody(BodyInput{Commits: []BodyCommit{
 		{What: "A", ReadCodeReason: "outside WHERE: model.rs"},

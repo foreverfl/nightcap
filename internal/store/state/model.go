@@ -17,12 +17,13 @@ type PR struct {
 
 // Commit is how one commit ended after its last round.
 type Commit struct {
-	Attempts     int           `json:"attempts"`
-	Result       string        `json:"result"` // green, read-code, red, blocked, interrupted, or stopped (by a usage limit)
-	Reason       string        `json:"reason"`
-	TestTail     string        `json:"test_tail"`
-	UsageAtLimit *UsageAtLimit `json:"usage_at_limit,omitempty"` // set when claude hit a rate limit during this commit
-	UpdatedAt    time.Time     `json:"updated_at"`
+	Attempts      int           `json:"attempts"`
+	Result        string        `json:"result"` // green, read-code, red, blocked, interrupted, or stopped (by a usage limit)
+	Reason        string        `json:"reason"`
+	TestTail      string        `json:"test_tail"`
+	ScreenshotURL string        `json:"screenshot_url,omitempty"` // set when a green front commit's screenshot reached the nightcap-screens branch
+	UsageAtLimit  *UsageAtLimit `json:"usage_at_limit,omitempty"` // set when claude hit a rate limit during this commit
+	UpdatedAt     time.Time     `json:"updated_at"`
 }
 
 // IsAccepted reports whether the commit ended green or read-code, the two results a PR keeps.

@@ -93,6 +93,7 @@ func runCommit(ctx context.Context, stdout io.Writer, nightRun nightRunSettings,
 			}
 			appendEvent(nightRun.runPath, events.Event{Kind: "verdict", At: time.Now(), PR: slug, Commit: commit.Title, Result: record.Result, Reason: verdict.Reason})
 			if !verdict.Red {
+				record.ScreenshotURL = uploadScreenshot(stdout, nightRun.frontmatter, worktreeDir, slug, number, commit)
 				return state.SaveCommit(nightRun.statePath, slug, commit.Title, record)
 			}
 			failure = verdict.Reason
