@@ -10,8 +10,8 @@ const screenLineWidth = 80
 
 // ScreenLines turns one stream-json line into what nightcap prints while claude works:
 // `Edit internal/feed/feed.go` per tool call and the quoted first line per text of an assistant message, nothing for any other line.
-// A path under worktreeDir is shown relative to it.
-func ScreenLines(raw []byte, worktreeDir string) []string {
+// A path under repoDir is shown relative to it.
+func ScreenLines(raw []byte, repoDir string) []string {
 	var streamLine struct {
 		Type    string `json:"type"`
 		Message struct {
@@ -35,7 +35,7 @@ func ScreenLines(raw []byte, worktreeDir string) []string {
 		switch content.Type {
 		case "tool_use":
 			target := cmp.Or(content.Input.FilePath, content.Input.Command, content.Input.Pattern)
-			target = strings.TrimPrefix(target, worktreeDir+"/")
+			target = strings.TrimPrefix(target, repoDir+"/")
 			screenLines = append(screenLines, firstLineCut(strings.TrimSpace(content.Name+" "+target)))
 		case "text":
 			screenLines = append(screenLines, `"`+firstLineCut(content.Text)+`"`)

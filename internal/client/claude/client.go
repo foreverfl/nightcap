@@ -17,7 +17,7 @@ import (
 
 // Round is what one `claude -p` round needs.
 type Round struct {
-	WorktreeDir  string   // where claude runs and edits files
+	RepoDir      string   // where claude runs and edits files
 	Prompt       string   // the instruction sent with -p
 	SessionID    string   // when not empty, the round resumes that conversation
 	MaxTurns     int      // passed as --max-turns
@@ -40,7 +40,7 @@ func RunRound(ctx context.Context, round Round, screen io.Writer) (Result, error
 	if round.SessionID != "" {
 		command.Args = append(command.Args, "--resume", round.SessionID)
 	}
-	command.Dir = round.WorktreeDir
+	command.Dir = round.RepoDir
 	if round.AuthorName != "" && round.AuthorEmail != "" {
 		command.Env = append(os.Environ(),
 			"GIT_AUTHOR_NAME="+round.AuthorName, "GIT_AUTHOR_EMAIL="+round.AuthorEmail,
@@ -66,7 +66,7 @@ func RunRound(ctx context.Context, round Round, screen io.Writer) (Result, error
 	if err := command.Start(); err != nil {
 		return Result{}, fmt.Errorf("claude: %w", err)
 	}
-	lastLine, copyErr := copyLinesToLogAndScreen(stdoutPipe, logFile, screen, round.WorktreeDir)
+	lastLine, copyErr := copyLinesToLogAndScreen(stdoutPipe, logFile, screen, round.RepoDir)
 	if copyErr != nil {
 		io.Copy(io.Discard, stdoutPipe) // drain, or claude blocks on a full pipe and Wait never returns
 	}
@@ -87,7 +87,7 @@ func RunRound(ctx context.Context, round Round, screen io.Writer) (Result, error
 
 // copyLinesToLogAndScreen writes each line of claudeOutput to logFile as soon as it arrives and its ScreenLines to screen, indented,
 // and returns the last line: the result JSON in stream-json.
-func copyLinesToLogAndScreen(claudeOutput io.Reader, logFile, screen io.Writer, worktreeDir string) ([]byte, error) {
+func copyLinesToLogAndScreen(claudeOutput io.Reader, logFile, screen io.Writer, repoDir string) ([]byte, error) {
 	scanner := bufio.NewScanner(claudeOutput)
 	scanner.Buffer(nil, 1024*1024) // one stream-json line holds a whole file claude read
 	var lastLine []byte
@@ -95,7 +95,7 @@ func copyLinesToLogAndScreen(claudeOutput io.Reader, logFile, screen io.Writer, 
 		if _, err := fmt.Fprintf(logFile, "%s\n", scanner.Bytes()); err != nil {
 			return nil, err
 		}
-		for _, screenLine := range ScreenLines(scanner.Bytes(), worktreeDir) {
+		for _, screenLine := range ScreenLines(scanner.Bytes(), repoDir) {
 			indent.Fprintf(screen, 2, "%s\n", screenLine)
 		}
 		lastLine = bytes.Clone(scanner.Bytes())

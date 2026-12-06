@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-// oneRepo makes an empty git repo with one commit, the least a worktree needs.
+// oneRepo makes an empty git repo with one commit on main, the least a branch needs.
 func oneRepo(t *testing.T) string {
 	t.Helper()
 	repo := t.TempDir()
@@ -23,12 +23,12 @@ func oneRepo(t *testing.T) string {
 	return repo
 }
 
-func TestWorktreeBranchNamesTheCheckedOutBranch(t *testing.T) {
+func TestCurrentBranchNamesTheCheckedOutBranch(t *testing.T) {
 	repo := oneRepo(t)
 	if err := SwitchBranch(repo, "main", "feat/feed"); err != nil {
 		t.Fatal(err)
 	}
-	branch, err := WorktreeBranch(repo)
+	branch, err := CurrentBranch(repo)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestRestoreBranchLeavesOnlyTheIgnoredFile(t *testing.T) {
 	if err := RestoreBranch(repo, "main"); err != nil {
 		t.Fatal(err)
 	}
-	if currentBranch, _ := WorktreeBranch(repo); currentBranch != "main" {
+	if currentBranch, _ := CurrentBranch(repo); currentBranch != "main" {
 		t.Fatalf("current branch = %q, want main", currentBranch)
 	}
 	// "!!" marks an ignored file: README.md went back, new.go is gone, .env.local stayed

@@ -27,7 +27,7 @@ func Run(args []string, stdout io.Writer) error {
 	if meta.Repo == "" {
 		return errors.New("status: the plan's frontmatter needs repo")
 	}
-	currentBranch, err := git.WorktreeBranch(meta.Repo)
+	currentBranch, err := git.CurrentBranch(meta.Repo)
 	if err != nil {
 		return err
 	}

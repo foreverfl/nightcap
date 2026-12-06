@@ -19,11 +19,11 @@ type Result struct {
 	Tail  string
 }
 
-// Run runs command with `sh -c` in worktreeDir and returns whether it exited 0, with the last 40 lines of its output.
+// Run runs command with `sh -c` in repoDir and returns whether it exited 0, with the last 40 lines of its output.
 // A non-zero exit is a red Result, not an error; it fails only when sh cannot start.
-func Run(ctx context.Context, worktreeDir, command string) (Result, error) {
+func Run(ctx context.Context, repoDir, command string) (Result, error) {
 	shell := exec.CommandContext(ctx, "sh", "-c", command)
-	shell.Dir = worktreeDir
+	shell.Dir = repoDir
 	shell.Env = append(os.Environ(), "NO_COLOR=1")
 	output, runErr := shell.CombinedOutput()
 	result := Result{Green: runErr == nil, Tail: tail(string(output))}

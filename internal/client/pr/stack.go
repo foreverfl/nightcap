@@ -7,7 +7,7 @@ func stackArgs(stackURLs []string) []string {
 
 // LinkStack ties the PRs at stackURLs, bottom first and the new PR last, into one GitHub stacked PR.
 // gh refuses a list that leaves out a PR already in the stack, so every PR below the new one is passed.
-func LinkStack(worktreeDir, appToken string, stackURLs []string) error {
-	_, err := runGhAs(worktreeDir, appToken, stackArgs(stackURLs)...)
+func LinkStack(repoDir, appToken string, stackURLs []string) error {
+	_, err := runGhAs(repoDir, appToken, stackArgs(stackURLs)...)
 	return err
 }

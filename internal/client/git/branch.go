@@ -2,9 +2,9 @@ package git
 
 import "strings"
 
-// WorktreeBranch returns the name of the branch checked out in worktreeDir.
-func WorktreeBranch(worktreeDir string) (string, error) {
-	branch, err := runGit(worktreeDir, "rev-parse", "--abbrev-ref", "HEAD")
+// CurrentBranch returns the name of the branch checked out in repoDir.
+func CurrentBranch(repoDir string) (string, error) {
+	branch, err := runGit(repoDir, "rev-parse", "--abbrev-ref", "HEAD")
 	return strings.TrimSpace(branch), err
 }
 

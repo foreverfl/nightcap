@@ -40,10 +40,10 @@ func ReadingLabel(mark plan.Mark) string {
 }
 
 // AddLabel puts label on the PR whose head is branch, creating the label in the repo when it is missing.
-func AddLabel(worktreeDir, appToken, branch, label string) error {
-	if _, err := runGhAs(worktreeDir, appToken, "label", "create", label, "--color", labelColor(label), "--description", labelDescription(label), "--force"); err != nil {
+func AddLabel(repoDir, appToken, branch, label string) error {
+	if _, err := runGhAs(repoDir, appToken, "label", "create", label, "--color", labelColor(label), "--description", labelDescription(label), "--force"); err != nil {
 		return err
 	}
-	_, err := runGhAs(worktreeDir, appToken, "pr", "edit", branch, "--add-label", label)
+	_, err := runGhAs(repoDir, appToken, "pr", "edit", branch, "--add-label", label)
 	return err
 }
