@@ -130,7 +130,7 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 		if runErr != nil {
 			reason = runErr.Error()
 		} else if len(pickedPRs) > 0 {
-			reason = stopReason(statePath, pickedPRs[len(pickedPRs)-1], started)
+			reason = state.StopReason(statePath, pickedPRs[len(pickedPRs)-1].Slug, started)
 		}
 		appendEvent(runPath, events.Event{Kind: "run_end", At: time.Now(), Reason: reason})
 	}()
@@ -202,7 +202,7 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 				openStack = append(slices.Clone(stackBelow[planPR.Slug]), view.URL)
 			}
 		}
-		if isPRDone(saved.PRs[planPR.Slug], planPR) {
+		if saved.PRs[planPR.Slug].IsDone(planPR.CheckedTitles()) {
 			continue // its branch above still becomes the base of the PR below
 		}
 		prsToDo = append(prsToDo, planPR)
@@ -236,7 +236,7 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 		if !commit.HasTest {
 			continue
 		}
-		if done, _ := isAccepted(nightRun.statePath, planPR.Slug, commit.Title); done {
+		if done, _ := state.IsAccepted(nightRun.statePath, planPR.Slug, commit.Title); done {
 			continue // done in an earlier run; the plan still shows it as [ ]
 		}
 		// a failed /usage reads as unknown usage; the percent limits are skipped and the rate-limit error is trusted instead
@@ -253,7 +253,7 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 		if err := runCommit(ctx, stdout, nightRun, repoDir, base, planPR.Slug, index+1, commit); err != nil {
 			return picked, false, err
 		}
-		accepted, err := isAccepted(nightRun.statePath, planPR.Slug, commit.Title)
+		accepted, err := state.IsAccepted(nightRun.statePath, planPR.Slug, commit.Title)
 		if err != nil {
 			return picked, false, err
 		}
@@ -271,33 +271,14 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 	return picked, true, nil
 }
 
-// isAccepted reports whether commitTitle ended green or read-code in the state file.
-func isAccepted(statePath, slug, commitTitle string) (bool, error) {
-	saved, err := state.Load(statePath)
-	if err != nil {
-		return false, err
-	}
-	return saved.PRs[slug].Commits[commitTitle].IsAccepted(), nil
-}
-
 // skipAreasWithoutTestCommand turns HasTest off for every commit of planPR whose area test: names no command for,
-// so picking, running and isPRDone pass over it the same way they pass over a commit without a check.
+// so picking, running and PR.IsDone pass over it the same way they pass over a commit without a check.
 func skipAreasWithoutTestCommand(planPR plan.PR, commands plan.TestCommands) {
 	for i, commit := range planPR.Commits {
 		if _, hasTestCommand := commands.CommandFor(commit.Area); !hasTestCommand {
 			planPR.Commits[i].HasTest = false
 		}
 	}
-}
-
-// isPRDone reports whether every commit of planPR that has a check ended green or read-code.
-func isPRDone(savedPR state.PR, planPR plan.PR) bool {
-	for _, commit := range planPR.Commits {
-		if commit.HasTest && !savedPR.Commits[commit.Title].IsAccepted() {
-			return false
-		}
-	}
-	return true
 }
 
 // appendEvent adds event to the run file; a failed write only prints to stderr, so the log never stops a run.

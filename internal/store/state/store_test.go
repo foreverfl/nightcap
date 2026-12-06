@@ -41,3 +41,25 @@ func TestLoadWithoutFileIsEmpty(t *testing.T) {
 		t.Fatalf("a missing file should give no PRs, got %+v", loaded.PRs)
 	}
 }
+
+func TestStopReasonReportsOnlyTonightsStop(t *testing.T) {
+	statePath := filepath.Join(t.TempDir(), "state.json")
+	started := time.Date(2026, 11, 8, 23, 0, 0, 0, time.UTC)
+	for _, tc := range []struct {
+		updatedAt time.Time
+		want      string
+	}{
+		{started.Add(time.Hour), "session 85% ≥ 80"},
+		{started.Add(-24 * time.Hour), ""},
+	} {
+		saved := State{PRs: map[string]PR{"feed-hurl": {Commits: map[string]Commit{
+			"list feeds": {Result: "stopped", Reason: "session 85% ≥ 80", UpdatedAt: tc.updatedAt},
+		}}}}
+		if err := Save(statePath, saved); err != nil {
+			t.Fatal(err)
+		}
+		if got := StopReason(statePath, "feed-hurl", started); got != tc.want {
+			t.Fatalf("stopped at %v: got %q, want %q", tc.updatedAt, got, tc.want)
+		}
+	}
+}

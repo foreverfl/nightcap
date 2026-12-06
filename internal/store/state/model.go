@@ -26,6 +26,16 @@ type Commit struct {
 	UpdatedAt     time.Time     `json:"updated_at"`
 }
 
+// IsDone reports whether every commit named in checkedTitles ended green or read-code.
+func (savedPR PR) IsDone(checkedTitles []string) bool {
+	for _, title := range checkedTitles {
+		if !savedPR.Commits[title].IsAccepted() {
+			return false
+		}
+	}
+	return true
+}
+
 // IsAccepted reports whether the commit ended green or read-code, the two results a PR keeps.
 func (commit Commit) IsAccepted() bool {
 	return commit.Result == "green" || commit.Result == "read-code"
