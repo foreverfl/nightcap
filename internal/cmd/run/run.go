@@ -57,6 +57,13 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 	if meta.Repo == "" || meta.Test.IsEmpty() || meta.Protected == nil || meta.Dependencies == nil {
 		return errors.New("run: the plan's frontmatter needs repo, test, protected and dependencies")
 	}
+	isDirty, err := git.HasUncommittedChanges(meta.Repo)
+	if err != nil {
+		return err
+	}
+	if isDirty {
+		return fmt.Errorf("run: %s has uncommitted changes", meta.Repo)
+	}
 	configPath, err := path.ConfigFile()
 	if err != nil {
 		return err

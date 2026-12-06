@@ -73,6 +73,38 @@ func TestRunCommitSleepsUntilTheResetAfterARateLimit(t *testing.T) {
 	}
 }
 
+func TestRunStopsWhenTheRepoHasUncommittedChanges(t *testing.T) {
+	repo := t.TempDir()
+	for _, args := range [][]string{
+		{"init", "-q", "-b", "main"},
+		{"-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "init"},
+	} {
+		if output, err := exec.Command("git", append([]string{"-C", repo}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, output)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(repo, "README.md"), []byte("a"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	planPath := filepath.Join(t.TempDir(), "commit-bot.md")
+	planText := strings.Join([]string{
+		"---",
+		"repo: " + repo,
+		"test: make check",
+		"protected: []",
+		"dependencies: []",
+		"---",
+	}, "\n") + "\n"
+	if err := os.WriteFile(planPath, []byte(planText), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := Run(context.Background(), []string{planPath}, "", io.Discard)
+	want := "run: " + repo + " has uncommitted changes"
+	if err == nil || err.Error() != want {
+		t.Fatalf("got %v, want %q", err, want)
+	}
+}
+
 func TestBuildPromptLeavesTheRulesOutOfAResumedSession(t *testing.T) {
 	if !strings.Contains(BuildPrompt("add it", "", false), commitRules) {
 		t.Fatal("a new session should get the commit rules")
