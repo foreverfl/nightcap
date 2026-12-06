@@ -12,6 +12,14 @@ curl -fsSL https://raw.githubusercontent.com/foreverfl/nightcap/main/install.sh 
 
 최신 릴리스를 `~/.local/bin/nightcap`에 놓고, PATH에 그 폴더가 없으면 `~/.zshrc`나 `~/.bashrc`에 한 줄을 더한다. 특정 릴리스는 `curl … | NIGHTCAP_VERSION=v0.1.0 sh`처럼 sh 앞에 붙인다. Go가 있으면 클론한 폴더에서 `go install .`도 된다.
 
+## 에이전트에게 맡기기
+
+보통은 더 읽지 않고 코딩 에이전트에게 맡긴다. 레포에서 Claude Code나 Codex에 아래를 붙여 넣으면, 나머지는 실행 파일이 에이전트에게 알려 준다:
+
+```text
+Install nightcap with `curl -fsSL https://raw.githubusercontent.com/foreverfl/nightcap/main/install.sh | sh`, read `nightcap help` and `nightcap help plan`, then write a plan file for this repo and make `nightcap lint <plan>` pass.
+```
+
 ## 사용법
 
 ```sh
@@ -23,6 +31,8 @@ nightcap init                                          # 예시 설정을 ~/.con
 nightcap config                                        # 그 파일을 $VISUAL이나 $EDITOR로 연다
 nightcap update                                        # install.sh와 같은 방법으로 ~/.local/bin/nightcap을 최신 릴리스로 바꾼다
 nightcap version
+nightcap help                                          # 명령을 한 줄에 하나씩 찍는다
+nightcap help plan                                     # 계획 파일 쓰는 법을 찍는다
 ```
 
 `nightcap run`은 계획의 레포 폴더에서 PR 브랜치로 바꿔 가며 고친다. 그래서 띄워 둔 로컬 화면에 밤에 고친 것이 그대로 보인다. 레포에 커밋 안 한 변경이 있으면 시작하지 않고, 끝나면 커밋 안 한 변경을 지우고 시작할 때의 브랜치로 돌아간다. git이 무시하는 파일(`.env.local` 같은 것)은 지우지 않고, 시작할 때마다 아래 `ignored/`에 사본을 떠 둔다.
@@ -31,7 +41,7 @@ nightcap version
 
 ### 계획 파일
 
-계획 파일은 이렇게 생겼다. [examples/plan-ko.md](examples/plan-ko.md)를 복사해서 시작하고, 규칙은 [docs/plan-format-ko.md](docs/plan-format-ko.md)에 있다. 맨 위 네 키는 모두 꼭 있어야 하고, 비울 목록은 `[]`로 적는다:
+계획 파일은 이렇게 생겼다. [examples/plan-ko.md](examples/plan-ko.md)를 복사해서 시작한다. 형식 전체는 `nightcap help plan`이 찍는다(한국어판은 [docs/plan-format-ko.md](docs/plan-format-ko.md)):
 
 ```text
 ---
@@ -47,23 +57,16 @@ dependencies: [go.mod, go.sum]                   # 에이전트가 건드리지 
 
 HTTP로 메모를 보고 더할 수 있게 해서, 웹 화면이 부를 곳을 만든다.
 
-- [ ] 메모 목록 돌려주기
+- [ ] [notes/back] 메모 목록 돌려주기
   - WHAT  메모 전부를 최신순 JSON으로 돌려준다
   - WHERE internal/note/handler.go, internal/note/store.go
   - DONE  hurl hurl/notes/GET.hurl 초록
 
-- [ ] 메모 추가하기
+- [ ] [notes/back] 메모 추가하기
   - WHAT  JSON 본문으로 받은 메모를 저장하고 201로 답한다
   - WHERE internal/note/handler.go, internal/note/store.go
   - DONE  go test ./internal/note 통과
 ```
-
-`protected`와 `dependencies` 패턴이 파일을 맞추는 방법:
-
-- `/`가 없으면: 어느 폴더에 있든 파일 이름만. `*_test.go`는 `internal/feed/feed_test.go`를 잡는다
-- `/`가 있으면: 레포 루트부터 경로 전체
-- `*`: 폴더 하나. `services/*/Cargo.toml`은 `services/rust/Cargo.toml`을 잡고 `services/rust/src/main.rs`는 안 잡는다
-- `**`: 폴더 몇 개든. `services/**/*_test.go`는 `services/` 밑 어느 깊이의 테스트 파일이든 잡는다
 
 ### nightcap.yml
 

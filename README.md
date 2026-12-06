@@ -12,6 +12,14 @@ curl -fsSL https://raw.githubusercontent.com/foreverfl/nightcap/main/install.sh 
 
 It puts the latest release in `~/.local/bin/nightcap` and adds that folder to PATH in `~/.zshrc` or `~/.bashrc` when it is missing. `curl … | NIGHTCAP_VERSION=v0.1.0 sh` installs one release instead. With Go, `go install .` in a clone works too.
 
+## Let your agent set it up
+
+Most people hand this to their coding agent instead of reading on. Paste this into Claude Code or Codex in your repo; the binary tells the agent the rest:
+
+```text
+Install nightcap with `curl -fsSL https://raw.githubusercontent.com/foreverfl/nightcap/main/install.sh | sh`, read `nightcap help` and `nightcap help plan`, then write a plan file for this repo and make `nightcap lint <plan>` pass.
+```
+
 ## Usage
 
 ```sh
@@ -23,6 +31,8 @@ nightcap init                                          # writes the example conf
 nightcap config                                        # opens that file in $VISUAL or $EDITOR
 nightcap update                                        # replaces ~/.local/bin/nightcap with the latest release, the same way install.sh does
 nightcap version
+nightcap help                                          # prints every command, one line each
+nightcap help plan                                     # prints how to write a plan file
 ```
 
 `nightcap run` works in the plan's repo folder, switching to each PR's branch, so the local site you left running shows what the night changed. It does not start when the repo has uncommitted changes, and when it ends it throws away uncommitted changes and switches back to the branch it started on. Files git ignores (such as `.env.local`) are never removed, and each run copies them to `ignored/` below before it starts.
@@ -31,7 +41,7 @@ nightcap version
 
 ### Plan file
 
-A plan file looks like this; copy [examples/plan.md](examples/plan.md) to start, and see [docs/plan-format.md](docs/plan-format.md) for the rules. All four frontmatter keys are required; write `[]` for a list you want empty:
+A plan file looks like this; copy [examples/plan.md](examples/plan.md) to start. `nightcap help plan` prints the whole format:
 
 ```text
 ---
@@ -47,23 +57,16 @@ dependencies: [go.mod, go.sum]                   # dependency files the agent ma
 
 Notes can be listed and added over HTTP, so the web page has something to call.
 
-- [ ] list notes
+- [ ] [notes/back] list notes
   - WHAT  return every note as JSON, newest first
   - WHERE internal/note/handler.go, internal/note/store.go
   - DONE  hurl hurl/notes/GET.hurl green
 
-- [ ] add a note
+- [ ] [notes/back] add a note
   - WHAT  save a note from a JSON body and answer 201
   - WHERE internal/note/handler.go, internal/note/store.go
   - DONE  go test ./internal/note passes
 ```
-
-How a `protected` or `dependencies` pattern matches a file:
-
-- Without `/`: the file name in any folder. `*_test.go` catches `internal/feed/feed_test.go`
-- With `/`: the whole path from the repo root
-- `*`: one folder. `services/*/Cargo.toml` catches `services/rust/Cargo.toml`, not `services/rust/src/main.rs`
-- `**`: any number of folders. `services/**/*_test.go` catches a test file at any depth under `services/`
 
 ### nightcap.yml
 
