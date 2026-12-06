@@ -96,6 +96,9 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 		return err
 	}
 	statePath := filepath.Join(dataDir, "state.json")
+	if err := git.CopyIgnoredFiles(meta.Repo, filepath.Join(dataDir, "ignored")); err != nil {
+		return err
+	}
 	cacheDir, err := path.CacheDir(meta.Repo)
 	if err != nil {
 		return err
