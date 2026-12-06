@@ -23,7 +23,6 @@ func TestRunPrintsPickedPR(t *testing.T) {
 	want := strings.Join([]string{
 		"commit-bot.md",
 		"  branch: feat/first",
-		"  worktree: " + filepath.Join(testsetup.RunCacheDir(t, repo), "worktrees/first"),
 		"  take  add it",
 		`    "ok"`,
 		"  ran  add it: done (log: " + filepath.Join(testsetup.RunFolder(t, repo), "first/commit1-round1.jsonl") + ")",
@@ -217,7 +216,6 @@ func TestRunTakesAPRThatWasClosedAgain(t *testing.T) {
 		t.Fatalf("second run: %v", err)
 	}
 	want := strings.Join([]string{
-		"removed worktree first: PR closed",
 		"redo first: PR closed",
 		"commit-bot.md",
 		"  branch: feat/first",

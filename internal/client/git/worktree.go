@@ -71,6 +71,16 @@ func RestoreBranch(repo, branch string) error {
 	return nil
 }
 
+// SwitchBranch checks branch out in repo's own folder, creating it from base when it does not exist yet.
+func SwitchBranch(repo, base, branch string) error {
+	args := []string{"switch", "-q", branch}
+	if !branchExists(repo, branch) {
+		args = []string{"switch", "-q", "-c", branch, base}
+	}
+	_, err := runGit(repo, args...)
+	return err
+}
+
 // branchExists reports whether repo has a local branch with that name.
 func branchExists(repo, branch string) bool {
 	_, err := runGit(repo, "rev-parse", "--verify", "--quiet", "refs/heads/"+branch)

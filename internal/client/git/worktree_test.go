@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -149,5 +150,19 @@ func TestRestoreBranchLeavesOnlyTheIgnoredFile(t *testing.T) {
 	// "!!" marks an ignored file: README.md went back, new.go is gone, .env.local stayed
 	if statusLines, _ := runGit(repo, "status", "--porcelain", "--ignored"); statusLines != "!! .env.local\n" {
 		t.Fatalf("status = %q, want only the ignored .env.local", statusLines)
+	}
+}
+
+func TestSwitchBranchCreatesTheBranchInTheRepoFolder(t *testing.T) {
+	repo := oneRepo(t)
+	if err := SwitchBranch(repo, "main", "feat/feed"); err != nil {
+		t.Fatal(err)
+	}
+	currentBranch, err := runGit(repo, "branch", "--show-current")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.TrimSpace(currentBranch) != "feat/feed" {
+		t.Fatalf("current branch = %q, want feat/feed", currentBranch)
 	}
 }

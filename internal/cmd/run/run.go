@@ -10,7 +10,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
-	"strings"
 	"time"
 
 	"nightcap/internal/client/awake"
@@ -109,11 +108,6 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 	if err := git.CopyIgnoredFiles(meta.Repo, filepath.Join(dataDir, "ignored")); err != nil {
 		return err
 	}
-	cacheDir, err := path.CacheDir(meta.Repo)
-	if err != nil {
-		return err
-	}
-	worktreesDir := filepath.Join(cacheDir, "worktrees")
 	var pickedPRs []plan.PR // the PRs tonight took, top to bottom
 	// one folder per run, named by its start: ~/.local/share/nightcap/blog-v2/runs/261108/225500/events.jsonl
 	runPath := filepath.Join(dataDir, "runs", started.Format("060102"), started.Format("150405"), "events.jsonl")
@@ -144,7 +138,7 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 	nightRun := nightRunSettings{loaded: loaded, frontmatter: meta, statePath: statePath, runPath: runPath}
 	// a PR whose commits all ended accepted lets the next pass take the PR below it
 	for {
-		picked, finished, err := runPR(ctx, stdout, nightRun, planPath, string(planText), worktreesDir, &startUsage)
+		picked, finished, err := runPR(ctx, stdout, nightRun, planPath, string(planText), &startUsage)
 		if picked != nil {
 			pickedPRs = append(pickedPRs, *picked)
 		}
@@ -156,7 +150,7 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 
 // runPR takes the top PR that still has a commit to run and runs its commits until one is not accepted.
 // picked is that PR, nil when there was none; finished is true when every commit of it ended accepted.
-func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, planPath, planText, worktreesDir string, startUsage *usage.Usage) (picked *plan.PR, finished bool, err error) {
+func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, planPath, planText string, startUsage *usage.Usage) (picked *plan.PR, finished bool, err error) {
 	saved, err := state.Load(nightRun.statePath)
 	if err != nil {
 		return picked, false, err
@@ -183,11 +177,6 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 			}
 			if err := state.SavePRStatus(nightRun.statePath, planPR.Slug, view.URL, view.State); err != nil {
 				return picked, false, err
-			}
-			if view.State == "MERGED" || view.State == "CLOSED" {
-				if err := removeWorktreeIfAny(stdout, nightRun.frontmatter.Repo, filepath.Join(worktreesDir, planPR.Slug), planPR.Slug, view.State); err != nil {
-					return picked, false, err
-				}
 			}
 			if view.State == "MERGED" {
 				fmt.Fprintf(stdout, "skip %s: PR merged\n", planPR.Title)
@@ -226,13 +215,12 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 	picked = &planPR
 	base := baseFor[planPR.Slug]
 	branch := planPR.Type + "/" + planPR.Slug
-	worktreeDir, err := git.AddWorktree(nightRun.frontmatter.Repo, base, branch, filepath.Join(worktreesDir, planPR.Slug))
-	if err != nil {
+	if err := git.SwitchBranch(nightRun.frontmatter.Repo, base, branch); err != nil {
 		return picked, false, err
 	}
+	worktreeDir := nightRun.frontmatter.Repo
 	fmt.Fprintln(stdout, planPath)
 	indent.Fprintf(stdout, 1, "branch: %s\n", branch)
-	indent.Fprintf(stdout, 1, "worktree: %s\n", worktreeDir)
 	for _, commit := range planPR.Commits {
 		_, hasTestCommand := nightRun.frontmatter.Test.CommandFor(commit.Area)
 		if commit.HasTest {
@@ -317,16 +305,4 @@ func appendEvent(path string, event events.Event) {
 	if err := events.Append(path, event); err != nil {
 		fmt.Fprintln(os.Stderr, "events:", err)
 	}
-}
-
-// removeWorktreeIfAny deletes the PR's worktree once gh says the PR is MERGED or CLOSED, and prints one line when there was one.
-func removeWorktreeIfAny(stdout io.Writer, repo, worktreeDir, slug, prState string) error {
-	if _, err := os.Stat(worktreeDir); err != nil {
-		return nil
-	}
-	if err := git.RemoveWorktree(repo, worktreeDir); err != nil {
-		return err
-	}
-	fmt.Fprintf(stdout, "removed worktree %s: PR %s\n", slug, strings.ToLower(prState))
-	return nil
 }
