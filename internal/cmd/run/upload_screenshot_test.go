@@ -22,3 +22,11 @@ func TestFindScreenshotPathPicksTheScreenshotOfTheSpecOnWhere(t *testing.T) {
 		t.Fatalf("got %q, %v; want %q", screenshotPath, isFound, want)
 	}
 }
+
+func TestBuildScreenshotURLPointsAtThePushedCommit(t *testing.T) {
+	got := buildScreenshotURL("foreverfl/blog-v2\n", "99365d5", "blog-v2/github-rank-delta/2.png")
+	want := "https://github.com/foreverfl/blog-v2/blob/99365d5/blog-v2/github-rank-delta/2.png?raw=true"
+	if got != want {
+		t.Fatalf("got %q, want %q", got, want)
+	}
+}

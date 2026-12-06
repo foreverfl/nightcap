@@ -25,16 +25,23 @@ func uploadScreenshot(stdout io.Writer, meta plan.Meta, repoDir, slug string, nu
 	}
 	fileInScreensBranch := fmt.Sprintf("%s/%s/%d.png", filepath.Base(meta.Repo), slug, number)
 	ownerRepo, err := pr.RepoName(meta.Repo)
+	pushedCommit := ""
 	if err == nil {
-		err = git.PushScreenshot(meta.Repo, screenshotPath, fileInScreensBranch)
+		pushedCommit, err = git.PushScreenshot(meta.Repo, screenshotPath, fileInScreensBranch)
 	}
 	if err != nil {
 		indent.Fprintf(stdout, 1, "screenshot: skipped (%v)\n", err)
 		return ""
 	}
-	screenshotURL := fmt.Sprintf("https://github.com/%s/blob/%s/%s?raw=true", strings.TrimSpace(ownerRepo), git.ScreensBranch, fileInScreensBranch)
+	screenshotURL := buildScreenshotURL(ownerRepo, pushedCommit, fileInScreensBranch)
 	indent.Fprintf(stdout, 1, "screenshot  %s\n", screenshotURL)
 	return screenshotURL
+}
+
+// buildScreenshotURL points at the screenshot inside pushedCommit, not the branch, so a rerun that replaces the file gets a new address
+// and the browser does not keep showing its cached old picture.
+func buildScreenshotURL(ownerRepo, pushedCommit, fileInScreensBranch string) string {
+	return fmt.Sprintf("https://github.com/%s/blob/%s/%s?raw=true", strings.TrimSpace(ownerRepo), pushedCommit, fileInScreensBranch)
 }
 
 // findScreenshotPath returns the last screenshot Playwright took for a spec file on the WHERE line.
