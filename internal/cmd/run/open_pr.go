@@ -36,7 +36,7 @@ func openPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, re
 	if err != nil {
 		return err
 	}
-	input := bodyInput(planPR, saved.PRs[planPR.Slug], commitTitle)
+	input := pr.BodyInputFrom(planPR, saved.PRs[planPR.Slug], commitTitle)
 	input.Risks = pr.RiskLines(changes, addedLines)
 	diff, err := git.Diff(repoDir, base)
 	if err != nil {
@@ -101,23 +101,6 @@ func appToken(ctx context.Context, loaded config.Config, repoDir string) (string
 		return "", fmt.Errorf("app: %w", err)
 	}
 	return token, nil
-}
-
-// bodyInput returns the PR body's values: planPR's summary and every commit that ended green or read-code.
-func bodyInput(planPR plan.PR, savedPR state.PR, lastCommitTitle string) pr.BodyInput {
-	input := pr.BodyInput{Summary: planPR.Summary, TestTail: savedPR.Commits[lastCommitTitle].TestTail}
-	for _, commit := range planPR.Commits {
-		record := savedPR.Commits[commit.Title]
-		if !record.IsAccepted() {
-			continue
-		}
-		bodyCommit := pr.BodyCommit{Title: commit.Title, What: plan.LabelValue(commit.Body, "WHAT"), Done: plan.LabelValue(commit.Body, "DONE"), ScreenshotURL: record.ScreenshotURL}
-		if record.Result == "read-code" {
-			bodyCommit.ReadCodeReason = record.Reason
-		}
-		input.Commits = append(input.Commits, bodyCommit)
-	}
-	return input
 }
 
 // labelWhenFinished adds, once every commit is done, the label the PR's mark names, and turns on auto-merge for 🤖.
