@@ -8,6 +8,12 @@ func CurrentBranch(repoDir string) (string, error) {
 	return strings.TrimSpace(branch), err
 }
 
+// HeadCommit returns the hash of the commit checked out in repoDir.
+func HeadCommit(repoDir string) (string, error) {
+	commit, err := runGit(repoDir, "rev-parse", "HEAD")
+	return strings.TrimSpace(commit), err
+}
+
 // DeleteBranch deletes the local branch in repo, unpushed commits included; a branch that is not there is left alone.
 func DeleteBranch(repo, branch string) error {
 	if !branchExists(repo, branch) {

@@ -24,6 +24,10 @@ func runCommit(ctx context.Context, stdout io.Writer, nightRun nightRunSettings,
 	failureTail := ""
 	sessionID := ""
 	record := state.Commit{}
+	unitStartCommit, err := git.HeadCommit(repoDir)
+	if err != nil {
+		return err
+	}
 	appendEvent(nightRun.runPath, events.Event{Kind: "commit_start", At: time.Now(), PR: slug, Commit: commit.Title})
 	for round := 1; round <= nightRun.loaded.MaxRounds; round++ {
 		record.Attempts = round
@@ -80,7 +84,7 @@ func runCommit(ctx context.Context, stdout io.Writer, nightRun nightRunSettings,
 		record.Result, record.Reason, record.TestTail = "red", "", tested.Tail
 		// 2. Verdict: sort what the branch changed by the rules in verdict/classify.go
 		if tested.Green {
-			verdict, err := classifyBranch(stdout, repoDir, base, nightRun.frontmatter, commit)
+			verdict, err := classifyBranch(stdout, repoDir, base, unitStartCommit, nightRun.frontmatter, commit)
 			if err != nil {
 				return err
 			}
@@ -129,9 +133,14 @@ func color(green bool) string {
 	return "red"
 }
 
-// classifyBranch prints the files the branch changed and returns the verdict on them.
-func classifyBranch(stdout io.Writer, repoDir, base string, meta plan.Meta, commit plan.Commit) (verdict.Result, error) {
+// classifyBranch prints the files the branch changed and returns the verdict on them;
+// WHERE is checked only against what changed since unitStartCommit, so an earlier unit's files do not count.
+func classifyBranch(stdout io.Writer, repoDir, base, unitStartCommit string, meta plan.Meta, commit plan.Commit) (verdict.Result, error) {
 	changes, err := git.ChangedFiles(repoDir, base)
+	if err != nil {
+		return verdict.Result{}, err
+	}
+	unitChanges, err := git.ChangedFiles(repoDir, unitStartCommit)
 	if err != nil {
 		return verdict.Result{}, err
 	}
@@ -143,7 +152,7 @@ func classifyBranch(stdout io.Writer, repoDir, base string, meta plan.Meta, comm
 		return verdict.Result{}, err
 	}
 	indent.Fprintf(stdout, 1, "added lines: %d\n", len(addedLines))
-	result := verdict.Classify(changes, addedLines, verdict.WherePaths(commit.Body), meta.Protected, meta.Dependencies)
+	result := verdict.Classify(changes, unitChanges, addedLines, verdict.WherePaths(commit.Body), meta.Protected, meta.Dependencies)
 	if result.Red {
 		indent.Fprintf(stdout, 1, "verdict: red (%s)\n", result.Reason)
 	} else if result.ReadCode {

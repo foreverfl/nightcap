@@ -54,3 +54,14 @@ func TestTranslateTitleSendsTheInstructionsAndTheTitle(t *testing.T) {
 		t.Fatalf("prompt = %q, want %q", prompt, want)
 	}
 }
+
+func TestTakeFirstLineWithoutTypeDropsTheTypeAndTheRest(t *testing.T) {
+	answer := strings.Join([]string{
+		"feat: scrape the top 25",
+		"",
+		"I assumed …",
+	}, "\n")
+	if got := takeFirstLineWithoutType(answer); got != "scrape the top 25" {
+		t.Fatalf("got %q, want %q", got, "scrape the top 25")
+	}
+}
