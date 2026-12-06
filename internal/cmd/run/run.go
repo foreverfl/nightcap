@@ -64,6 +64,16 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 	if isDirty {
 		return fmt.Errorf("run: %s has uncommitted changes", meta.Repo)
 	}
+	startBranch, err := git.WorktreeBranch(meta.Repo)
+	if err != nil {
+		return err
+	}
+	defer func() {
+		// only printed, so it never hides the error the run ended with
+		if err := git.RestoreBranch(meta.Repo, startBranch); err != nil {
+			fmt.Fprintln(os.Stderr, "restore:", err)
+		}
+	}()
 	configPath, err := path.ConfigFile()
 	if err != nil {
 		return err
