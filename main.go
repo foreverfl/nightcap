@@ -37,7 +37,13 @@ var usage = strings.Join([]string{
 	"nightcap config         opens that file in $VISUAL or $EDITOR",
 	"nightcap update         replaces ~/.local/bin/nightcap with the latest release, the same way install.sh does",
 	"nightcap version        prints the version",
+	"nightcap help plan      prints how to write a plan file",
 }, "\n") + "\n"
+
+// planFormat is docs/plan-format.md, built into the binary so an agent holding only the binary can learn the plan format.
+//
+//go:embed docs/plan-format.md
+var planFormat []byte
 
 // isHelpRequest reports whether args ask for the command list: "help", "--help" or "-h" first, or "--help" or "-h" after a command.
 func isHelpRequest(args []string) bool {
@@ -54,6 +60,14 @@ func dispatch(args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		fmt.Fprint(stderr, usage)
 		return 2
+	}
+	if args[0] == "help" && len(args) > 1 {
+		if args[1] != "plan" {
+			fmt.Fprint(stderr, usage)
+			return 2
+		}
+		stdout.Write(planFormat)
+		return 0
 	}
 	if isHelpRequest(args) {
 		fmt.Fprint(stdout, usage)

@@ -36,6 +36,16 @@ func TestDispatchHelpAfterACommandPrintsTheListInsteadOfRunning(t *testing.T) {
 	}
 }
 
+func TestDispatchHelpPlanPrintsThePlanFormatDoc(t *testing.T) {
+	var stdout, stderr bytes.Buffer
+	if code := dispatch([]string{"help", "plan"}, &stdout, &stderr); code != 0 {
+		t.Fatalf("exit code = %d, want 0", code)
+	}
+	if firstLine, _, _ := strings.Cut(stdout.String(), "\n"); firstLine != "# Plan format" {
+		t.Fatalf("first line = %q, want %q", firstLine, "# Plan format")
+	}
+}
+
 func TestDispatchUnknownCommandPrintsUsageAndExits2(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 	code := dispatch([]string{"foo"}, &stdout, &stderr)
