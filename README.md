@@ -16,9 +16,9 @@ It puts the latest release in `~/.local/bin/nightcap` and adds that folder to PA
 
 ```sh
 nightcap run ~/work/todolist/blog-v2/commit-bot.md     # runs every open commit, PR by PR, until nothing is left, a commit fails or usage runs out
-nightcap status ~/work/todolist/blog-v2/commit-bot.md  # prints the plan's repo and its worktrees
+nightcap status ~/work/todolist/blog-v2/commit-bot.md  # prints the plan's repo and the branch it is on
 nightcap lint ~/work/todolist/blog-v2/commit-bot.md    # prints what a night run cannot use
-nightcap clean                                         # removes every worktree nightcap left under ~/.cache/nightcap, and its branch on origin too, which closes an open PR
+nightcap clean                                         # removes every state.json under ~/.local/share/nightcap, so the next run starts each unit over; logs and copies stay
 nightcap init                                          # writes the example config to ~/.config/nightcap/nightcap.yml
 nightcap config                                        # opens that file in $VISUAL or $EDITOR
 nightcap update                                        # replaces ~/.local/bin/nightcap with the latest release, the same way install.sh does
@@ -106,4 +106,4 @@ nightcap writes nothing into your repo but the branch. Everything else lives her
   ignored/web/.env.local                    copies of the single files git ignores; overwritten each time a run starts
 ```
 
-`XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME` move the config, data and cache folders when set. Older versions left `logs/` and `runs/<date>/<time>.jsonl` in the data folder; nightcap leaves them as they are.
+`XDG_CONFIG_HOME` and `XDG_DATA_HOME` move the config and data folders when set. Older versions left `logs/` and `runs/<date>/<time>.jsonl` in the data folder; nightcap leaves them as they are.
