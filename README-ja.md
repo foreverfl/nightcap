@@ -51,21 +51,25 @@ protected: ["*.hurl", "*_test.go", "Makefile"]   # エージェントが追加�
 dependencies: [go.mod, go.sum]                   # エージェントが触れない依存ファイル
 ---
 
-# notes app — commits
+# メモアプリ — コミット単位
 
-## 📄 feat: list and add notes (notes-api)
+## 📄 feat: メモの一覧と追加 (notes-api)
 
-Notes can be listed and added over HTTP, so the web page has something to call.
+HTTP でメモを見たり追加したりできるようにして、Web 画面が呼ぶ先を作る。
 
-- [ ] [notes/back] list notes
-  - WHAT  return every note as JSON, newest first
-  - WHERE internal/note/handler.go, internal/note/store.go
-  - DONE  hurl hurl/notes/GET.hurl green
+- [ ] [notes/back] メモの一覧を返す
+  - BEFORE `GET /notes` が 404 を返す
+  - AFTER  `GET /notes` が 200 を返し、メモ全件を新しい順の JSON で返す
+  - WHAT   メモ全件を新しい順の JSON で返す
+  - WHERE  internal/note/handler.go, internal/note/store.go
+  - DONE   hurl hurl/notes/GET.hurl が緑
 
-- [ ] [notes/back] add a note
-  - WHAT  save a note from a JSON body and answer 201
-  - WHERE internal/note/handler.go, internal/note/store.go
-  - DONE  go test ./internal/note passes
+- [ ] [notes/back] メモを追加する
+  - BEFORE `POST /notes` が 404 なので、メモは DB に手で入れるしかない
+  - AFTER  `POST /notes` に `{"text": "牛乳"}` を送ると 201 が返り、`GET /notes` の先頭に `牛乳` がある
+  - WHAT   JSON 本文で受け取ったメモを保存し、201 で返す
+  - WHERE  internal/note/handler.go, internal/note/store.go
+  - DONE   go test ./internal/note が通る
 ```
 
 ### nightcap.yml

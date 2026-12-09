@@ -58,14 +58,18 @@ dependencies: [go.mod, go.sum]                   # dependency files the agent ma
 Notes can be listed and added over HTTP, so the web page has something to call.
 
 - [ ] [notes/back] list notes
-  - WHAT  return every note as JSON, newest first
-  - WHERE internal/note/handler.go, internal/note/store.go
-  - DONE  hurl hurl/notes/GET.hurl green
+  - BEFORE `GET /notes` answers 404
+  - AFTER  `GET /notes` answers 200 with every note as JSON, newest first
+  - WHAT   return every note as JSON, newest first
+  - WHERE  internal/note/handler.go, internal/note/store.go
+  - DONE   hurl hurl/notes/GET.hurl green
 
 - [ ] [notes/back] add a note
-  - WHAT  save a note from a JSON body and answer 201
-  - WHERE internal/note/handler.go, internal/note/store.go
-  - DONE  go test ./internal/note passes
+  - BEFORE `POST /notes` answers 404, so a note goes in only by hand in the database
+  - AFTER  `POST /notes` with `{"text": "milk"}` answers 201, and `GET /notes` shows `milk` first
+  - WHAT   save a note from a JSON body and answer 201
+  - WHERE  internal/note/handler.go, internal/note/store.go
+  - DONE   go test ./internal/note passes
 ```
 
 ### nightcap.yml

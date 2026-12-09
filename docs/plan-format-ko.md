@@ -53,14 +53,17 @@ HTTP로 메모를 보고 더할 수 있게 해서, 웹 화면이 부를 곳을 �
 
 ```markdown
 - [ ] [notes/back] 메모 추가하기
-  - WHAT  JSON 본문으로 받은 메모를 저장하고 201로 답한다
-  - WHERE internal/note/handler.go, internal/note/store.go
-  - DONE  go test ./internal/note 통과
+  - BEFORE `POST /notes`가 404라서, 메모는 DB에 손으로만 넣을 수 있다
+  - AFTER  `POST /notes`에 `{"text": "우유"}`를 보내면 201이고, `GET /notes` 맨 앞에 `우유`가 있다
+  - WHAT   JSON 본문으로 받은 메모를 저장하고 201로 답한다
+  - WHERE  internal/note/handler.go, internal/note/store.go
+  - DONE   go test ./internal/note 통과
 ```
 
 - 커밋은 `- [ ]` 줄과 그 밑의 들여쓴 줄 전부다. 펜스도 포함한다.
 - 제목은 `[repo/영역]` 태그로 시작한다. 영역은 `front` · `back` · `cli` · `sql` · `infra` · `config` · `docs` · `test` · `none` 중 하나이고, 어느 `test` 줄이 돌지를 정한다. 태그가 없는 커밋은 `nightcap lint`가 `no tag:`로 찍는다.
 - 커밋 글 전체가 그대로 에이전트에게 넘어간다.
+- `BEFORE` · `AFTER`는 맨 앞 두 줄이다. 쓰는 사람이 지금 겪는 것과 이 커밋이 들어간 뒤 겪는 것을 실제 값으로 적는다. 에이전트는 이 커밋만 보므로 의도를 이 두 줄에서 읽는다.
 - `- [x]` 커밋은 끝난 것이라 건너뛴다.
 - `DONE`에는 커밋을 증명하는 테스트 이름을 쓴다: `hurl` · `go test` · `make check` · `cargo test` · `npm test` · `playwright test`.
 - `DONE`에 테스트 이름이 없는 커밋은 사람 몫이다. 야간 실행은 건너뛴다.
@@ -70,8 +73,8 @@ HTTP로 메모를 보고 더할 수 있게 해서, 웹 화면이 부를 곳을 �
 
 ```markdown
 - [ ] [blog-v2/front] 첫 화면에 순위 표를 보인다
-  - WHERE web/src/pages/index.astro, web/e2e/home.spec.ts
-  - DONE  npx playwright test e2e/home.spec.ts 통과
+  - WHERE  web/src/pages/index.astro, web/e2e/home.spec.ts
+  - DONE   npx playwright test e2e/home.spec.ts 통과
 ```
 
 - 초록이 된 커밋의 그림은 셋이 다 맞을 때 PR 본문의 `## Screens` 밑에 실린다:

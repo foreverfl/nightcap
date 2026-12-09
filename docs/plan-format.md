@@ -53,14 +53,17 @@ Notes can be listed and added over HTTP, so the web page has something to call.
 
 ```markdown
 - [ ] [notes/back] add a note
-  - WHAT  save a note from a JSON body and answer 201
-  - WHERE internal/note/handler.go, internal/note/store.go
-  - DONE  go test ./internal/note passes
+  - BEFORE `POST /notes` answers 404, so a note goes in only by hand in the database
+  - AFTER  `POST /notes` with `{"text": "milk"}` answers 201, and `GET /notes` shows `milk` first
+  - WHAT   save a note from a JSON body and answer 201
+  - WHERE  internal/note/handler.go, internal/note/store.go
+  - DONE   go test ./internal/note passes
 ```
 
 - A commit is a `- [ ]` line plus every indented line under it, fences included.
 - The title starts with a `[repo/area]` tag. `area` is one of `front`, `back`, `cli`, `sql`, `infra`, `config`, `docs`, `test`, `none`, and picks the `test` line that runs. A commit without a tag is printed by `nightcap lint` as `no tag:`.
 - The whole commit text is handed to the agent as it is.
+- `BEFORE` and `AFTER` are the first two lines: what the user meets today, and what they meet once the commit lands, with real values. The agent sees only this commit, so it reads the intent from these two lines.
 - `- [x]` commits are done and skipped.
 - `DONE` names the test that proves the commit: `hurl`, `go test`, `make check`, `cargo test`, `npm test` or `playwright test`.
 - A commit whose `DONE` names no test is left for a person; a night run skips it.
@@ -70,8 +73,8 @@ Notes can be listed and added over HTTP, so the web page has something to call.
 
 ```markdown
 - [ ] [blog-v2/front] show the rank table on the home page
-  - WHERE web/src/pages/index.astro, web/e2e/home.spec.ts
-  - DONE  npx playwright test e2e/home.spec.ts passes
+  - WHERE  web/src/pages/index.astro, web/e2e/home.spec.ts
+  - DONE   npx playwright test e2e/home.spec.ts passes
 ```
 
 - A green commit's screenshot goes into the PR body under `## Screens` when all three hold:
