@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -30,7 +29,7 @@ type Round struct {
 // RunRound runs one claude round, writing each output line to round.LogPath and what claude does to screen as it comes.
 // It fails when claude cannot start, the log cannot be written, or the last line is not a result JSON.
 func RunRound(ctx context.Context, round Round, screen io.Writer) (Result, error) {
-	command := exec.CommandContext(ctx, claudeBinary(),
+	command := claudeCommandWithNightcap(ctx,
 		"-p", round.Prompt,
 		"--model", "opus",
 		"--max-turns", strconv.Itoa(round.MaxTurns),
@@ -42,7 +41,7 @@ func RunRound(ctx context.Context, round Round, screen io.Writer) (Result, error
 	}
 	command.Dir = round.RepoDir
 	if round.AuthorName != "" && round.AuthorEmail != "" {
-		command.Env = append(os.Environ(),
+		command.Env = append(command.Env,
 			"GIT_AUTHOR_NAME="+round.AuthorName, "GIT_AUTHOR_EMAIL="+round.AuthorEmail,
 			"GIT_COMMITTER_NAME="+round.AuthorName, "GIT_COMMITTER_EMAIL="+round.AuthorEmail,
 		)

@@ -73,6 +73,27 @@ func TestAskOnceAsksForOpus(t *testing.T) {
 	}
 }
 
+func TestAskOnceMarksClaudeAsStartedByNightcap(t *testing.T) {
+	fakeClaude := filepath.Join(t.TempDir(), "claude")
+	script := strings.Join([]string{
+		`#!/bin/sh`,
+		`echo "{\"type\":\"result\",\"result\":\"$NIGHTCAP\"}"`,
+	}, "\n") + "\n"
+	if err := os.WriteFile(fakeClaude, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("NIGHTCAP_CLAUDE", fakeClaude)
+
+	answer, err := askOnce(context.Background(), "test", "say ok")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if answer != "1" {
+		t.Fatalf("NIGHTCAP = %q, want 1", answer)
+	}
+}
+
 func TestRunRoundPassesTheAuthorToClaude(t *testing.T) {
 	dir := t.TempDir()
 	fakeClaude := filepath.Join(dir, "claude")
