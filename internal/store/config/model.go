@@ -9,7 +9,7 @@ type Config struct {
 	LimitWeeklyAll int      `yaml:"limit_weekly_all"` // weekly all-models % above which no new commit starts; 0 means no cap
 	AllowedTools   []string `yaml:"allowed_tools"`    // claude --allowedTools; read, edit, and only local commands
 	Webhook        string   `yaml:"webhook"`          // Discord or Slack webhook URL for the end-of-night message; empty sends nothing
-	Lang           []string `yaml:"lang"`             // PR body languages, e.g. [ko] or [en, ko]
+	Lang           []string `yaml:"lang"`             // PR body: English, plus one more language as a second block, e.g. [en] or [en, ja]
 	MergeMethod    string   `yaml:"merge_method"`     // how a 🤖 PR auto-merges: rebase, otherwise merge
 	AuthorName     string   `yaml:"author_name"`      // author and committer of night commits, set only with author_email; empty keeps the gitconfig
 	AuthorEmail    string   `yaml:"author_email"`
