@@ -79,7 +79,7 @@ limit_weekly_all: 80       # 週間の使用量がこの % を超えると、新
 max_turns: 30
 max_rounds: 3
 webhook: https://discord.com/api/webhooks/…   # Discord か Slack（hooks.slack.com）。夜が終わるとメッセージを一つ、空なら送らない
-lang: [en, ko]             # PR 本文の言語、既定は [ko]
+lang: [en, ja]             # PR 本文: 英語は必ず出て、もう一つ書くと二つ目のブロックになる。既定は [en]
 merge_method: rebase       # 🤖 PR の auto-merge の方法: rebase、それ以外は merge。既定は merge
 # author_name: "nightcap/<自分の GitHub ID>"                         # 夜のコミットの作成者名、git blame に出る。author_email と一緒に書く
 # author_email: "<ボット ID>+<アプリ名>[bot]@users.noreply.github.com"  # ボット ID: gh api 'users/<アプリ名>[bot]' --jq .id
