@@ -73,7 +73,7 @@ func TestLoadReadsTheExample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.MergeMethod != "rebase" || !reflect.DeepEqual(got.Lang, []string{"en", "ko"}) {
-		t.Fatalf("got MergeMethod %q, Lang %v; want rebase, [en ko]", got.MergeMethod, got.Lang)
+	if got.MergeMethod != "rebase" || !reflect.DeepEqual(got.Lang, []string{"en"}) {
+		t.Fatalf("got MergeMethod %q, Lang %v; want rebase, [en]", got.MergeMethod, got.Lang)
 	}
 }
