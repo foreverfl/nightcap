@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os"
 	"path/filepath"
 	"time"
 
@@ -98,6 +99,7 @@ func runCommit(ctx context.Context, stdout io.Writer, nightRun nightRunSettings,
 			appendEvent(nightRun.runPath, events.Event{Kind: "verdict", At: time.Now(), PR: slug, Commit: commit.Title, Result: record.Result, Reason: verdict.Reason})
 			if !verdict.Red {
 				record.ScreenshotURL = uploadScreenshot(stdout, nightRun.frontmatter, repoDir, slug, number, commit)
+				checkOffInPlan(stdout, nightRun.planPath, repoDir, unitStartCommit, commit.Title)
 				return state.SaveCommit(nightRun.statePath, slug, commit.Title, record)
 			}
 			failure = verdict.Reason
@@ -131,6 +133,21 @@ func color(green bool) string {
 		return "green"
 	}
 	return "red"
+}
+
+// checkOffInPlan turns title's line in the plan file into "- [x] … (hash)" with the commits made since unitStartCommit.
+// When it cannot, it prints one line and returns, so the night goes on.
+func checkOffInPlan(stdout io.Writer, planPath, repoDir, unitStartCommit, title string) {
+	hashes, hashErr := git.CommitsSince(repoDir, unitStartCommit)
+	planText, readErr := os.ReadFile(planPath)
+	if hashErr != nil || readErr != nil {
+		indent.Fprintf(stdout, 1, "plan: could not check off %s\n", title)
+		return
+	}
+	checked, ok := plan.CheckOff(string(planText), title, hashes)
+	if !ok || os.WriteFile(planPath, []byte(checked), 0o644) != nil {
+		indent.Fprintf(stdout, 1, "plan: could not check off %s\n", title)
+	}
 }
 
 // classifyBranch prints the files the branch changed and returns the verdict on them;
