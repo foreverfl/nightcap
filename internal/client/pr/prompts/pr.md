@@ -21,8 +21,8 @@
 {{- end}}
 
 ## Risks
-{{- if .IsMissingEnglish}}
-- no English block (translation failed)
+{{- if .IsPlanTextUntranslated}}
+- plan text not translated
 {{- end}}
 {{- if .IsMissingReviewOrder}}
 - no review order

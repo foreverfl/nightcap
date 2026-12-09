@@ -34,8 +34,8 @@ type BodyInput struct {
 	TestTail    string
 	ReviewOrder string // the flows claude wrote from the diff; empty means list each commit's WHAT and DONE instead
 
-	IsMissingEnglish     bool // translation failed, so the risk section opens with "no English block (translation failed)"
-	IsMissingReviewOrder bool // claude could not write the review order, so the risk section says "no review order"
+	IsPlanTextUntranslated bool // translating the plan text failed, so the risk section opens with "plan text not translated"
+	IsMissingReviewOrder   bool // claude could not write the review order, so the risk section says "no review order"
 }
 
 // HasScreenshots reports whether any commit has a screenshot, so the body gets a ## Screens section.
@@ -43,10 +43,10 @@ func (input BodyInput) HasScreenshots() bool {
 	return slices.ContainsFunc(input.Commits, func(commit BodyCommit) bool { return commit.ScreenshotURL != "" })
 }
 
-// HasNoRisk reports whether the risk section would be empty: no missing English or review order, no read-code reason and no risk line.
+// HasNoRisk reports whether the risk section would be empty: no untranslated plan text or missing review order, no read-code reason and no risk line.
 func (input BodyInput) HasNoRisk() bool {
 	hasReadCode := slices.ContainsFunc(input.Commits, func(commit BodyCommit) bool { return commit.ReadCodeReason != "" })
-	return !input.IsMissingEnglish && !input.IsMissingReviewOrder && !hasReadCode && len(input.Risks) == 0
+	return !input.IsPlanTextUntranslated && !input.IsMissingReviewOrder && !hasReadCode && len(input.Risks) == 0
 }
 
 // UniqueRisks returns the commits' read-code reasons, then the diff's risk lines, each once, in the order they first appear.
@@ -93,17 +93,25 @@ func BuildBody(input BodyInput) (string, error) {
 	return body.String(), nil
 }
 
-// BuildBilingualBody returns the English body translated from the Korean one, a "---", then the Korean one.
-// When translate fails it returns the Korean one alone, with "no English block (translation failed)" first in its risks.
-func BuildBilingualBody(input BodyInput, translate func(korean string) (string, error)) (string, error) {
-	korean, err := BuildBody(input)
-	if err != nil {
-		return "", err
+// TranslatePlanText returns input with its summary and each commit's title, WHAT and DONE replaced by translate's English, asked in one call.
+// When translate fails or returns another count, the plan's own text stays and the risk section opens with "plan text not translated".
+func TranslatePlanText(input BodyInput, translate func(texts []string) ([]string, error)) BodyInput {
+	texts := []string{input.Summary}
+	for _, commit := range input.Commits {
+		texts = append(texts, commit.Title, commit.What, commit.Done)
 	}
-	english, translateErr := translate(korean)
-	if translateErr != nil {
-		input.IsMissingEnglish = true
-		return BuildBody(input)
+	english, err := translate(texts)
+	if err != nil || len(english) != len(texts) {
+		input.IsPlanTextUntranslated = true
+		return input
 	}
-	return english + "\n\n---\n\n" + korean, nil
+	input.Summary = english[0]
+	// a copy, so the caller's commits keep the plan's own text
+	input.Commits = slices.Clone(input.Commits)
+	for i := range input.Commits {
+		input.Commits[i].Title = english[1+3*i]
+		input.Commits[i].What = english[2+3*i]
+		input.Commits[i].Done = english[3+3*i]
+	}
+	return input
 }

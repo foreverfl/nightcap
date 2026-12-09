@@ -105,14 +105,29 @@ func TestBuildBodyWithNothingRiskySaysNone(t *testing.T) {
 	}
 }
 
-func TestBuildBilingualBodyWithoutTranslationSaysEnglishIsMissing(t *testing.T) {
-	failingTranslate := func(korean string) (string, error) { return "", errors.New("claude down") }
-	body, err := BuildBilingualBody(BodyInput{}, failingTranslate)
+func TestTranslatePlanTextPutsTheEnglishWhatInASingleBlock(t *testing.T) {
+	translate := func(texts []string) ([]string, error) { return []string{"show the list"}, nil }
+
+	body, err := BuildBody(TranslatePlanText(BodyInput{Summary: "목록을 보여 준다"}, translate))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if risk := riskSection(body); risk != "- no English block (translation failed)\n" {
-		t.Fatalf("a failed translation should leave only no English block in the risk section, got %q", risk)
+
+	if !strings.HasPrefix(body, "## What\nshow the list\n") || strings.Contains(body, "---") {
+		t.Fatalf("want one English block starting with the translated What, got:\n%s", body)
+	}
+}
+
+func TestTranslatePlanTextThatFailsKeepsThePlanTextAndSaysSo(t *testing.T) {
+	failingTranslate := func(texts []string) ([]string, error) { return nil, errors.New("claude down") }
+
+	body, err := BuildBody(TranslatePlanText(BodyInput{Summary: "목록을 보여 준다"}, failingTranslate))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.HasPrefix(body, "## What\n목록을 보여 준다\n") || riskSection(body) != "- plan text not translated\n" {
+		t.Fatalf("want the plan's own What and one risk line, got:\n%s", body)
 	}
 }
 

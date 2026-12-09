@@ -44,13 +44,8 @@ func openPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, re
 	}
 	reviewOrder, reviewOrderErr := claude.ReviewOrder(ctx, diff)
 	input.ReviewOrder, input.IsMissingReviewOrder = reviewOrder, reviewOrderErr != nil
-	var body string
-	if slices.Contains(nightRun.loaded.Lang, "en") {
-		translate := func(korean string) (string, error) { return claude.Translate(ctx, korean) }
-		body, err = pr.BuildBilingualBody(input, translate)
-	} else {
-		body, err = pr.BuildBody(input)
-	}
+	translate := func(texts []string) ([]string, error) { return claude.TranslatePlanText(ctx, texts) }
+	body, err := pr.BuildBody(pr.TranslatePlanText(input, translate))
 	if err != nil {
 		return err
 	}
