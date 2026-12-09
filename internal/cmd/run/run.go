@@ -29,6 +29,7 @@ type nightRunSettings struct {
 	frontmatter plan.Meta     // the plan file's repo, test, protected and dependencies
 	statePath   string        // state.json, where each commit's result is kept across runs
 	runPath     string        // this run's events file
+	planPath    string        // the plan file, where a green commit's line is checked off
 }
 
 // Run goes down the plan file args[0] PR by PR, running every open commit in the frontmatter's repo folder, until nothing is left or a commit is not accepted.
@@ -131,7 +132,7 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 		appendEvent(runPath, events.Event{Kind: "run_end", At: time.Now(), Reason: reason})
 	}()
 
-	nightRun := nightRunSettings{loaded: loaded, frontmatter: meta, statePath: statePath, runPath: runPath}
+	nightRun := nightRunSettings{loaded: loaded, frontmatter: meta, statePath: statePath, runPath: runPath, planPath: planPath}
 	// a PR whose commits all ended accepted lets the next pass take the PR below it
 	for {
 		picked, finished, err := runPR(ctx, stdout, nightRun, planPath, string(planText), &startUsage)
