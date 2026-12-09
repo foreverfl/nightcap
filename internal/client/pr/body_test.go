@@ -27,7 +27,7 @@ func TestBuildBodyListsCommitsAndTheReadCodeReason(t *testing.T) {
 		"- 피드 화면: go test . 통과",
 		"",
 		"## Risks",
-		"- WHERE 밖의 파일: main.go",
+		"- outside WHERE: main.go",
 		"",
 		"## Verified",
 		"```",
@@ -73,14 +73,8 @@ func TestBuildBodyListsAReasonTwoCommitsShareOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if risk := riskSection(body); risk != "- WHERE 밖의 파일: model.rs\n" {
+	if risk := riskSection(body); risk != "- outside WHERE: model.rs\n" {
 		t.Fatalf("got %q, want one line", risk)
-	}
-}
-
-func TestKoreanReasonLeavesAReasonNotInTheTableAsItIs(t *testing.T) {
-	if got := koreanReason("something else: main.go"); got != "something else: main.go" {
-		t.Fatalf("got %q, want %q", got, "something else: main.go")
 	}
 }
 
@@ -92,11 +86,11 @@ func riskSection(body string) string {
 }
 
 func TestBuildBodyListsRiskLines(t *testing.T) {
-	body, err := BuildBody(BodyInput{Risks: []string{"환경 변수 읽음: internal/feed/client.go"}})
+	body, err := BuildBody(BodyInput{Risks: []string{"reads an environment variable: internal/feed/client.go"}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if risk := riskSection(body); risk != "- 환경 변수 읽음: internal/feed/client.go\n" {
+	if risk := riskSection(body); risk != "- reads an environment variable: internal/feed/client.go\n" {
 		t.Fatalf("the risk section should hold the one risk line, got %q", risk)
 	}
 }
@@ -106,19 +100,34 @@ func TestBuildBodyWithNothingRiskySaysNone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if risk := riskSection(body); risk != "- 없음\n" {
+	if risk := riskSection(body); risk != "- none\n" {
 		t.Fatalf("with nothing risky the risk section should say none, got %q", risk)
 	}
 }
 
-func TestBuildBilingualBodyWithoutTranslationSaysEnglishIsMissing(t *testing.T) {
-	failingTranslate := func(korean string) (string, error) { return "", errors.New("claude down") }
-	body, err := BuildBilingualBody(BodyInput{}, failingTranslate)
+func TestTranslatePlanTextPutsTheEnglishWhatInASingleBlock(t *testing.T) {
+	translate := func(texts []string) ([]string, error) { return []string{"show the list"}, nil }
+
+	body, err := BuildBody(TranslatePlanText(BodyInput{Summary: "목록을 보여 준다"}, translate))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if risk := riskSection(body); risk != "- 영어 블록 없음(번역 실패)\n" {
-		t.Fatalf("a failed translation should leave only no English block in the risk section, got %q", risk)
+
+	if !strings.HasPrefix(body, "## What\nshow the list\n") || strings.Contains(body, "---") {
+		t.Fatalf("want one English block starting with the translated What, got:\n%s", body)
+	}
+}
+
+func TestTranslatePlanTextThatFailsKeepsThePlanTextAndSaysSo(t *testing.T) {
+	failingTranslate := func(texts []string) ([]string, error) { return nil, errors.New("claude down") }
+
+	body, err := BuildBody(TranslatePlanText(BodyInput{Summary: "목록을 보여 준다"}, failingTranslate))
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.HasPrefix(body, "## What\n목록을 보여 준다\n") || riskSection(body) != "- plan text not translated\n" {
+		t.Fatalf("want the plan's own What and one risk line, got:\n%s", body)
 	}
 }
 
@@ -143,7 +152,46 @@ func TestBuildBodyWhenClaudeFailedTheReviewOrderWarnsInTheRiskSection(t *testing
 	if err != nil {
 		t.Fatal(err)
 	}
-	if risk := riskSection(body); risk != "- 읽는 순서 없음\n" {
+	if risk := riskSection(body); risk != "- no review order\n" {
 		t.Fatalf("a failed review order should leave only no review order in the risk section, got %q", risk)
+	}
+}
+
+func TestBuildBodyWithSecondBlockPutsTheTranslationUnderADivider(t *testing.T) {
+	translate := func(english string) (string, error) { return "## What\n一覧を表示する", nil }
+
+	body, err := BuildBodyWithSecondBlock(BodyInput{Summary: "show the list"}, "一覧を表示する", "ja", translate)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.HasPrefix(body, "## What\nshow the list\n") || !strings.HasSuffix(body, "\n\n---\n\n## What\n一覧を表示する") {
+		t.Fatalf("want the English block, ---, then the Japanese one, got:\n%s", body)
+	}
+}
+
+func TestBuildBodyWithSecondBlockThatFailsSaysWhichBlockIsMissing(t *testing.T) {
+	failingTranslate := func(english string) (string, error) { return "", errors.New("claude down") }
+
+	body, err := BuildBodyWithSecondBlock(BodyInput{}, "", "ja", failingTranslate)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if risk := riskSection(body); risk != "- no ja block (translation failed)\n" {
+		t.Fatalf("got %q, want only the missing ja block", risk)
+	}
+}
+
+func TestBuildBodyWithSecondBlockKeepsThePlanSummaryUnderWhat(t *testing.T) {
+	translate := func(english string) (string, error) { return "## What\n리스트를 표시한다", nil }
+
+	body, err := BuildBodyWithSecondBlock(BodyInput{Summary: "show the list"}, "목록을 보여 준다", "ko", translate)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.HasSuffix(body, "\n\n---\n\n## What\n목록을 보여 준다") {
+		t.Fatalf("want the plan's own sentence under the second ## What, got:\n%s", body)
 	}
 }

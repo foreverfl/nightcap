@@ -22,7 +22,7 @@ func TestLoadFillsDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := Config{MaxTurns: 30, MaxRounds: 3, AllowedTools: defaultAllowedTools, Lang: []string{"ko"}, MergeMethod: "merge"}
+	want := Config{MaxTurns: 30, MaxRounds: 3, AllowedTools: defaultAllowedTools, Lang: []string{"en"}, MergeMethod: "merge"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
@@ -73,7 +73,7 @@ func TestLoadReadsTheExample(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.MergeMethod != "rebase" || !reflect.DeepEqual(got.Lang, []string{"en", "ko"}) {
-		t.Fatalf("got MergeMethod %q, Lang %v; want rebase, [en ko]", got.MergeMethod, got.Lang)
+	if got.MergeMethod != "rebase" || !reflect.DeepEqual(got.Lang, []string{"en"}) {
+		t.Fatalf("got MergeMethod %q, Lang %v; want rebase, [en]", got.MergeMethod, got.Lang)
 	}
 }

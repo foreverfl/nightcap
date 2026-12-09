@@ -79,7 +79,7 @@ limit_weekly_all: 80       # 주간 사용량이 이 % 넘으면 새 커밋을 �
 max_turns: 30
 max_rounds: 3
 webhook: https://discord.com/api/webhooks/…   # Discord나 Slack(hooks.slack.com). 밤이 끝나면 메시지 하나, 비우면 안 보낸다
-lang: [en, ko]             # PR 본문 언어, 기본 [ko]
+lang: [en, ko]             # PR 본문: 영어는 늘 나오고, 하나 더 적으면 둘째 블록이 된다. 기본 [en]
 merge_method: rebase       # 🤖 PR이 auto-merge되는 방식: rebase, 아니면 merge. 기본 merge
 # author_name: "nightcap/<내 GitHub 아이디>"                         # 밤 커밋의 작성자 이름, git blame에 보인다. author_email과 같이 적는다
 # author_email: "<봇 ID>+<앱 이름>[bot]@users.noreply.github.com"   # 봇 ID: gh api 'users/<앱 이름>[bot]' --jq .id

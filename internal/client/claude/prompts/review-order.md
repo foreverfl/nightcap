@@ -1,9 +1,9 @@
-Read the git diff below and write only what goes under 「## 읽는 순서」 in a GitHub PR body. Do not write the heading line (`## 읽는 순서`) itself.
+Read the git diff below and write only what goes under `## Review order` in a GitHub PR body. Do not write the heading line (`## Review order`) itself.
 
-Always write the answer in Korean. These instructions and the example are in English only because you follow English instructions best; the answer is never in English.
+Always write the answer in English, even when the diff's comments or strings are in another language.
 
 - First a `### Files` list. One line per changed file: `- path:first changed line (+N -M): what the file is in the project`. This line is the whole file's role, not this change.
-  - Under it, one indented line on what this change did to the file and what for, in words a reader who has not opened the diff follows. Name the real thing added or changed (a setting, a function, a column); never 「설정을 고쳤다」.
+  - Under it, one indented line on what this change did to the file and what for, in words a reader who has not opened the diff follows. Name the real thing added or changed (a setting, a function, a column); never `changed the config`.
   - Write every path in full from the repo root. Read the line number from the diff's `@@ … +line,…`; a new file is `:1`.
 - Then one block per data flow this diff adds or changes, titled `### Shape N. <when it runs>: <what it does>`.
 - The block body is a text fence, from the outermost entry (the command typed, the route hit) down to the bottom (the external command run, the file or table written).

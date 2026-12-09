@@ -2,19 +2,52 @@ package claude
 
 import (
 	"context"
+	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 )
 
-var translateInstructions = strings.Join([]string{
-	"Translate this GitHub PR description from Korean to English.",
-	"Headings: 무엇을 → What, 읽는 순서 → Review order, 위험 → Risks, 확인한 것 → Verified.",
-	"Keep the markdown, code, paths and identifiers as they are. Reply with the translation only.",
+var translatePlanTextInstructions = strings.Join([]string{
+	"Translate each string of the JSON array below into English. A string already in English comes back as it is.",
+	"Keep markdown, code, paths and identifiers as they are.",
+	"Reply with only a JSON array of strings, in the same order.",
 }, "\n")
 
-// Translate asks claude to turn the Korean PR body into English and returns the translation.
-func Translate(ctx context.Context, korean string) (string, error) {
-	return askOnce(ctx, "translate", translateInstructions+"\n\n"+korean)
+// TranslatePlanText asks claude, in one call, for each of texts in English, e.g. ["목록을 보여 준다"] → ["show the list"].
+// It fails when claude fails or its answer is not a JSON array of strings.
+func TranslatePlanText(ctx context.Context, texts []string) ([]string, error) {
+	question, err := json.Marshal(texts)
+	if err != nil {
+		return nil, err
+	}
+	answer, err := askOnce(ctx, "translate plan text", translatePlanTextInstructions+"\n\n"+string(question))
+	if err != nil {
+		return nil, err
+	}
+	// claude sometimes wraps the array in a ```json fence
+	answer = strings.TrimSuffix(strings.TrimPrefix(strings.TrimSpace(answer), "```json"), "```")
+	var english []string
+	if err := json.Unmarshal([]byte(answer), &english); err != nil {
+		return nil, fmt.Errorf("claude translate plan text: %w", err)
+	}
+	return english, nil
+}
+
+// languageNames turns a lang code into the language claude is told to write; a code not here is passed as it is.
+var languageNames = map[string]string{
+	"ja": "Japanese",
+	"ko": "Korean",
+}
+
+// TranslateBody asks claude to turn the English PR body into lang, e.g. "ja" → Japanese, keeping the ## headings, code, paths and identifiers.
+func TranslateBody(ctx context.Context, english, lang string) (string, error) {
+	language, isKnown := languageNames[lang]
+	if !isKnown {
+		language = lang
+	}
+	instructions := "Translate this GitHub PR body from English into " + language + ". Keep the ## headings in English, and keep markdown, code, paths and identifiers as they are. Reply with the translation only."
+	return askOnce(ctx, "translate body", instructions+"\n\n"+english)
 }
 
 var translateTitleInstructions = "Translate this PR title from Korean to English as one line like a commit subject, starting with a lowercase verb. Reply with the translation only."

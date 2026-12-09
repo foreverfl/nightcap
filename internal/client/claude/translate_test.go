@@ -2,28 +2,65 @@ package claude
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"nightcap/internal/testsetup"
 )
 
-func TestTranslateReturnsTheResultText(t *testing.T) {
-	fakeClaude := filepath.Join(t.TempDir(), "claude")
+func TestTranslatePlanTextReadsTheArrayOutOfAJSONFence(t *testing.T) {
+	folder := t.TempDir()
+	fencedAnswer := strings.Join([]string{
+		"```json",
+		`["show the list"]`,
+		"```",
+	}, "\n")
+	resultLine, err := json.Marshal(map[string]string{
+		"type":   "result",
+		"result": fencedAnswer,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(folder, "result.json"), resultLine, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	fakeClaude := filepath.Join(folder, "claude")
 	script := strings.Join([]string{
 		"#!/bin/sh",
-		`echo '{"type":"result","result":"## What"}'`,
+		`cat "$(dirname "$0")/result.json"`,
 	}, "\n")
 	if err := os.WriteFile(fakeClaude, []byte(script), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("NIGHTCAP_CLAUDE", fakeClaude)
-	english, err := Translate(context.Background(), "## 무엇을")
+
+	english, err := TranslatePlanText(context.Background(), []string{"목록을 보여 준다"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if english != "## What" {
-		t.Fatalf("the translation should be the result text %q, got %q", "## What", english)
+
+	if len(english) != 1 || english[0] != "show the list" {
+		t.Fatalf("got %q, want [show the list]", english)
+	}
+}
+
+func TestTranslateBodyAsksForTheLanguageByName(t *testing.T) {
+	argsPath := testsetup.UseFakeClaudeRecordingArgs(t)
+
+	if _, err := TranslateBody(context.Background(), "## What\nshow the list", "ja"); err != nil {
+		t.Fatal(err)
+	}
+
+	args, err := os.ReadFile(argsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(args), "from English into Japanese.") {
+		t.Fatalf("args = %q, want the prompt to ask for Japanese", args)
 	}
 }
 

@@ -18,7 +18,7 @@ var defaultAllowedTools = []string{
 	"Bash(git status:*)", "Bash(git diff:*)", "Bash(git log:*)", "Bash(git add:*)", "Bash(git commit:*)",
 }
 
-// Load reads the nightcap.yml at path and fills missing keys with defaults: max_turns 30, max_rounds 3, lang [ko], merge_method merge.
+// Load reads the nightcap.yml at path and fills missing keys with defaults: max_turns 30, max_rounds 3, lang [en], merge_method merge.
 // An empty work_start turns the before-work limit off.
 func Load(path string) (Config, error) {
 	raw, err := os.ReadFile(path)
@@ -28,7 +28,7 @@ func Load(path string) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	config := Config{MaxTurns: 30, MaxRounds: 3, AllowedTools: defaultAllowedTools, Lang: []string{"ko"}, MergeMethod: "merge"}
+	config := Config{MaxTurns: 30, MaxRounds: 3, AllowedTools: defaultAllowedTools, Lang: []string{"en"}, MergeMethod: "merge"}
 	if err := yaml.Unmarshal(raw, &config); err != nil {
 		return Config{}, fmt.Errorf("%s: %w", FileName, err)
 	}

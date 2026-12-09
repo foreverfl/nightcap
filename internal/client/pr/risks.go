@@ -12,9 +12,9 @@ var riskWords = []struct {
 	label string
 	words []string
 }{
-	{"환경 변수 읽음", []string{"os.Getenv", "env::var", "process.env"}},
-	{"네트워크 호출", []string{"http.Get", "http.Post", "http.NewRequest", "net.Dial", "reqwest::", "fetch("}},
-	{"삭제", []string{"os.Remove", "DELETE FROM", "DROP TABLE", "rm -rf"}},
+	{"reads an environment variable", []string{"os.Getenv", "env::var", "process.env"}},
+	{"network call", []string{"http.Get", "http.Post", "http.NewRequest", "net.Dial", "reqwest::", "fetch("}},
+	{"deletes", []string{"os.Remove", "DELETE FROM", "DROP TABLE", "rm -rf"}},
 }
 
 var signatureStarts = []string{"func ", "pub fn "}
@@ -34,15 +34,15 @@ func RiskLines(changes []git.Change, addedLines []git.AddedLine) []string {
 			}
 		}
 		if slices.ContainsFunc(signatureStarts, func(start string) bool { return strings.HasPrefix(text, start) }) {
-			risks = append(risks, "새 함수: "+line.Path+": "+text)
+			risks = append(risks, "new function: "+line.Path+": "+text)
 		}
 		if containsAny(text, routeMarks) {
-			risks = append(risks, "새 라우트: "+line.Path+": "+text)
+			risks = append(risks, "new route: "+line.Path+": "+text)
 		}
 	}
 	for _, change := range changes {
 		if strings.HasSuffix(change.Path, ".sql") {
-			risks = append(risks, "SQL 파일: "+change.Path)
+			risks = append(risks, "SQL file: "+change.Path)
 		}
 	}
 	return risks
