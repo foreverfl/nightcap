@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"nightcap/internal/testsetup"
 )
 
 func TestTranslatePlanTextReadsTheArrayOutOfAJSONFence(t *testing.T) {
@@ -43,6 +45,22 @@ func TestTranslatePlanTextReadsTheArrayOutOfAJSONFence(t *testing.T) {
 
 	if len(english) != 1 || english[0] != "show the list" {
 		t.Fatalf("got %q, want [show the list]", english)
+	}
+}
+
+func TestTranslateBodyAsksForTheLanguageByName(t *testing.T) {
+	argsPath := testsetup.UseFakeClaudeRecordingArgs(t)
+
+	if _, err := TranslateBody(context.Background(), "## What\nshow the list", "ja"); err != nil {
+		t.Fatal(err)
+	}
+
+	args, err := os.ReadFile(argsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(args), "from English into Japanese.") {
+		t.Fatalf("args = %q, want the prompt to ask for Japanese", args)
 	}
 }
 

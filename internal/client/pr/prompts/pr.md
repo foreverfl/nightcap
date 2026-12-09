@@ -21,6 +21,9 @@
 {{- end}}
 
 ## Risks
+{{- if .FailedTranslationLang}}
+- no {{.FailedTranslationLang}} block (translation failed)
+{{- end}}
 {{- if .IsPlanTextUntranslated}}
 - plan text not translated
 {{- end}}

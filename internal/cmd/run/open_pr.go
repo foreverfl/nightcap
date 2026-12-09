@@ -45,7 +45,9 @@ func openPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, re
 	reviewOrder, reviewOrderErr := claude.ReviewOrder(ctx, diff)
 	input.ReviewOrder, input.IsMissingReviewOrder = reviewOrder, reviewOrderErr != nil
 	translate := func(texts []string) ([]string, error) { return claude.TranslatePlanText(ctx, texts) }
-	body, err := pr.BuildBody(pr.TranslatePlanText(input, translate))
+	secondLang := pickSecondLanguage(nightRun.loaded.Lang)
+	translateBody := func(english string) (string, error) { return claude.TranslateBody(ctx, english, secondLang) }
+	body, err := pr.BuildBodyWithSecondBlock(pr.TranslatePlanText(input, translate), secondLang, translateBody)
 	if err != nil {
 		return err
 	}
@@ -75,6 +77,16 @@ func openPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, re
 		}
 	}
 	return state.SavePRStatus(nightRun.statePath, planPR.Slug, prURL, "OPEN")
+}
+
+// pickSecondLanguage returns the first of langs that is not "en", e.g. [en, ja] → "ja"; "" when there is none.
+func pickSecondLanguage(langs []string) string {
+	for _, lang := range langs {
+		if lang != "en" {
+			return lang
+		}
+	}
+	return ""
 }
 
 // appToken returns a fresh token for the App nightcap.yml names on the repo at repoDir, or "" when it names none.

@@ -34,8 +34,9 @@ type BodyInput struct {
 	TestTail    string
 	ReviewOrder string // the flows claude wrote from the diff; empty means list each commit's WHAT and DONE instead
 
-	IsPlanTextUntranslated bool // translating the plan text failed, so the risk section opens with "plan text not translated"
-	IsMissingReviewOrder   bool // claude could not write the review order, so the risk section says "no review order"
+	FailedTranslationLang  string // the second language whose block failed to translate, so the risk section opens with "no <lang> block (translation failed)"
+	IsPlanTextUntranslated bool   // translating the plan text failed, so the risk section says "plan text not translated"
+	IsMissingReviewOrder   bool   // claude could not write the review order, so the risk section says "no review order"
 }
 
 // HasScreenshots reports whether any commit has a screenshot, so the body gets a ## Screens section.
@@ -43,10 +44,10 @@ func (input BodyInput) HasScreenshots() bool {
 	return slices.ContainsFunc(input.Commits, func(commit BodyCommit) bool { return commit.ScreenshotURL != "" })
 }
 
-// HasNoRisk reports whether the risk section would be empty: no untranslated plan text or missing review order, no read-code reason and no risk line.
+// HasNoRisk reports whether the risk section would be empty: no missing block, untranslated plan text or missing review order, no read-code reason and no risk line.
 func (input BodyInput) HasNoRisk() bool {
 	hasReadCode := slices.ContainsFunc(input.Commits, func(commit BodyCommit) bool { return commit.ReadCodeReason != "" })
-	return !input.IsPlanTextUntranslated && !input.IsMissingReviewOrder && !hasReadCode && len(input.Risks) == 0
+	return input.FailedTranslationLang == "" && !input.IsPlanTextUntranslated && !input.IsMissingReviewOrder && !hasReadCode && len(input.Risks) == 0
 }
 
 // UniqueRisks returns the commits' read-code reasons, then the diff's risk lines, each once, in the order they first appear.
@@ -114,4 +115,19 @@ func TranslatePlanText(input BodyInput, translate func(texts []string) ([]string
 		input.Commits[i].Done = english[3+3*i]
 	}
 	return input
+}
+
+// BuildBodyWithSecondBlock returns the English body, then, when lang is not empty, a "---" and that body translated into lang.
+// When translate fails it returns the English body alone, with "no <lang> block (translation failed)" first in its risks.
+func BuildBodyWithSecondBlock(input BodyInput, lang string, translate func(english string) (string, error)) (string, error) {
+	english, err := BuildBody(input)
+	if err != nil || lang == "" {
+		return english, err
+	}
+	secondBlock, err := translate(english)
+	if err != nil {
+		input.FailedTranslationLang = lang
+		return BuildBody(input)
+	}
+	return english + "\n\n---\n\n" + secondBlock, nil
 }

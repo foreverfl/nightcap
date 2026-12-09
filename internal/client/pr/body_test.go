@@ -156,3 +156,29 @@ func TestBuildBodyWhenClaudeFailedTheReviewOrderWarnsInTheRiskSection(t *testing
 		t.Fatalf("a failed review order should leave only no review order in the risk section, got %q", risk)
 	}
 }
+
+func TestBuildBodyWithSecondBlockPutsTheTranslationUnderADivider(t *testing.T) {
+	translate := func(english string) (string, error) { return "## What\n一覧を表示する", nil }
+
+	body, err := BuildBodyWithSecondBlock(BodyInput{Summary: "show the list"}, "ja", translate)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.HasPrefix(body, "## What\nshow the list\n") || !strings.HasSuffix(body, "\n\n---\n\n## What\n一覧を表示する") {
+		t.Fatalf("want the English block, ---, then the Japanese one, got:\n%s", body)
+	}
+}
+
+func TestBuildBodyWithSecondBlockThatFailsSaysWhichBlockIsMissing(t *testing.T) {
+	failingTranslate := func(english string) (string, error) { return "", errors.New("claude down") }
+
+	body, err := BuildBodyWithSecondBlock(BodyInput{}, "ja", failingTranslate)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if risk := riskSection(body); risk != "- no ja block (translation failed)\n" {
+		t.Fatalf("got %q, want only the missing ja block", risk)
+	}
+}

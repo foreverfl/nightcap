@@ -34,6 +34,22 @@ func TranslatePlanText(ctx context.Context, texts []string) ([]string, error) {
 	return english, nil
 }
 
+// languageNames turns a lang code into the language claude is told to write; a code not here is passed as it is.
+var languageNames = map[string]string{
+	"ja": "Japanese",
+	"ko": "Korean",
+}
+
+// TranslateBody asks claude to turn the English PR body into lang, e.g. "ja" → Japanese, keeping the ## headings, code, paths and identifiers.
+func TranslateBody(ctx context.Context, english, lang string) (string, error) {
+	language, isKnown := languageNames[lang]
+	if !isKnown {
+		language = lang
+	}
+	instructions := "Translate this GitHub PR body from English into " + language + ". Keep the ## headings in English, and keep markdown, code, paths and identifiers as they are. Reply with the translation only."
+	return askOnce(ctx, "translate body", instructions+"\n\n"+english)
+}
+
 var translateTitleInstructions = "Translate this PR title from Korean to English as one line like a commit subject, starting with a lowercase verb. Reply with the translation only."
 
 // TranslateTitle asks claude to turn the Korean PR title, without its type, into one English line, e.g. "show the day's real ranking on the first screen".
