@@ -160,7 +160,7 @@ func TestBuildBodyWhenClaudeFailedTheReviewOrderWarnsInTheRiskSection(t *testing
 func TestBuildBodyWithSecondBlockPutsTheTranslationUnderADivider(t *testing.T) {
 	translate := func(english string) (string, error) { return "## What\n一覧を表示する", nil }
 
-	body, err := BuildBodyWithSecondBlock(BodyInput{Summary: "show the list"}, "ja", translate)
+	body, err := BuildBodyWithSecondBlock(BodyInput{Summary: "show the list"}, "一覧を表示する", "ja", translate)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,12 +173,25 @@ func TestBuildBodyWithSecondBlockPutsTheTranslationUnderADivider(t *testing.T) {
 func TestBuildBodyWithSecondBlockThatFailsSaysWhichBlockIsMissing(t *testing.T) {
 	failingTranslate := func(english string) (string, error) { return "", errors.New("claude down") }
 
-	body, err := BuildBodyWithSecondBlock(BodyInput{}, "ja", failingTranslate)
+	body, err := BuildBodyWithSecondBlock(BodyInput{}, "", "ja", failingTranslate)
 	if err != nil {
 		t.Fatal(err)
 	}
 
 	if risk := riskSection(body); risk != "- no ja block (translation failed)\n" {
 		t.Fatalf("got %q, want only the missing ja block", risk)
+	}
+}
+
+func TestBuildBodyWithSecondBlockKeepsThePlanSummaryUnderWhat(t *testing.T) {
+	translate := func(english string) (string, error) { return "## What\n리스트를 표시한다", nil }
+
+	body, err := BuildBodyWithSecondBlock(BodyInput{Summary: "show the list"}, "목록을 보여 준다", "ko", translate)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !strings.HasSuffix(body, "\n\n---\n\n## What\n목록을 보여 준다") {
+		t.Fatalf("want the plan's own sentence under the second ## What, got:\n%s", body)
 	}
 }

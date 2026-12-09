@@ -117,9 +117,10 @@ func TranslatePlanText(input BodyInput, translate func(texts []string) ([]string
 	return input
 }
 
-// BuildBodyWithSecondBlock returns the English body, then, when lang is not empty, a "---" and that body translated into lang.
+// BuildBodyWithSecondBlock returns the English body, then, when lang is not empty, a "---" and that body translated into lang
+// with planSummary, as the plan wrote it, under its ## What.
 // When translate fails it returns the English body alone, with "no <lang> block (translation failed)" first in its risks.
-func BuildBodyWithSecondBlock(input BodyInput, lang string, translate func(english string) (string, error)) (string, error) {
+func BuildBodyWithSecondBlock(input BodyInput, planSummary, lang string, translate func(english string) (string, error)) (string, error) {
 	english, err := BuildBody(input)
 	if err != nil || lang == "" {
 		return english, err
@@ -129,5 +130,19 @@ func BuildBodyWithSecondBlock(input BodyInput, lang string, translate func(engli
 		input.FailedTranslationLang = lang
 		return BuildBody(input)
 	}
-	return english + "\n\n---\n\n" + secondBlock, nil
+	return english + "\n\n---\n\n" + replaceWhat(secondBlock, planSummary), nil
+}
+
+// replaceWhat returns translatedBlock with the paragraph under "## What" swapped for originalSummary,
+// e.g. "## What\n리스트를 표시한다\n\n## Risks" → "## What\n목록을 보여 준다\n\n## Risks".
+func replaceWhat(translatedBlock, originalSummary string) string {
+	beforeWhat, afterHeading, hasWhat := strings.Cut(translatedBlock, "## What\n")
+	if !hasWhat {
+		return translatedBlock
+	}
+	_, afterWhat, hasMore := strings.Cut(afterHeading, "\n\n")
+	if !hasMore {
+		return beforeWhat + "## What\n" + originalSummary
+	}
+	return beforeWhat + "## What\n" + originalSummary + "\n\n" + afterWhat
 }

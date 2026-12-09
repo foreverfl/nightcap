@@ -47,7 +47,7 @@ func openPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, re
 	translate := func(texts []string) ([]string, error) { return claude.TranslatePlanText(ctx, texts) }
 	secondLang := pickSecondLanguage(nightRun.loaded.Lang)
 	translateBody := func(english string) (string, error) { return claude.TranslateBody(ctx, english, secondLang) }
-	body, err := pr.BuildBodyWithSecondBlock(pr.TranslatePlanText(input, translate), secondLang, translateBody)
+	body, err := pr.BuildBodyWithSecondBlock(pr.TranslatePlanText(input, translate), input.Summary, secondLang, translateBody)
 	if err != nil {
 		return err
 	}
