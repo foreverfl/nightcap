@@ -34,8 +34,8 @@ type BodyInput struct {
 	TestTail    string
 	ReviewOrder string // the flows claude wrote from the diff; empty means list each commit's WHAT and DONE instead
 
-	IsMissingEnglish     bool // translation failed, so the risk section opens with "영어 블록 없음(번역 실패)"
-	IsMissingReviewOrder bool // claude could not write the review order, so the risk section says "읽는 순서 없음"
+	IsMissingEnglish     bool // translation failed, so the risk section opens with "no English block (translation failed)"
+	IsMissingReviewOrder bool // claude could not write the review order, so the risk section says "no review order"
 }
 
 // HasScreenshots reports whether any commit has a screenshot, so the body gets a ## Screens section.
@@ -84,29 +84,8 @@ func BodyInputFrom(planPR plan.PR, savedPR state.PR, lastCommitTitle string) Bod
 	return input
 }
 
-// koreanReasonStarts maps the start of a reason verdict.Classify gives to the Korean the PR body shows.
-var koreanReasonStarts = []struct{ english, korean string }{
-	{"outside WHERE: ", "WHERE 밖의 파일: "},
-	{"added a migration: ", "새 마이그레이션: "},
-}
-
-// koreanReason returns reason with its start in Korean, e.g. "outside WHERE: main.go" → "WHERE 밖의 파일: main.go"; a start not in the table stays as it is.
-func koreanReason(reason string) string {
-	for _, start := range koreanReasonStarts {
-		if rest, isFound := strings.CutPrefix(reason, start.english); isFound {
-			return start.korean + rest
-		}
-	}
-	return reason
-}
-
-// BuildBody fills prompts/pr.md with input and returns the Korean PR body.
+// BuildBody fills prompts/pr.md with input and returns the PR body.
 func BuildBody(input BodyInput) (string, error) {
-	// a copy, so the caller's commits keep the English reason
-	input.Commits = slices.Clone(input.Commits)
-	for i := range input.Commits {
-		input.Commits[i].ReadCodeReason = koreanReason(input.Commits[i].ReadCodeReason)
-	}
 	var body strings.Builder
 	if err := bodyTemplate.Execute(&body, input); err != nil {
 		return "", err
@@ -115,7 +94,7 @@ func BuildBody(input BodyInput) (string, error) {
 }
 
 // BuildBilingualBody returns the English body translated from the Korean one, a "---", then the Korean one.
-// When translate fails it returns the Korean one alone, with "영어 블록 없음(번역 실패)" first in its risks.
+// When translate fails it returns the Korean one alone, with "no English block (translation failed)" first in its risks.
 func BuildBilingualBody(input BodyInput, translate func(korean string) (string, error)) (string, error) {
 	korean, err := BuildBody(input)
 	if err != nil {

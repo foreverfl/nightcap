@@ -22,16 +22,16 @@
 
 ## Risks
 {{- if .IsMissingEnglish}}
-- 영어 블록 없음(번역 실패)
+- no English block (translation failed)
 {{- end}}
 {{- if .IsMissingReviewOrder}}
-- 읽는 순서 없음
+- no review order
 {{- end}}
 {{- range .UniqueRisks}}
 - {{.}}
 {{- end}}
 {{- if .HasNoRisk}}
-- 없음
+- none
 {{- end}}
 
 ## Verified
