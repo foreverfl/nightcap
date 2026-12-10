@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"slices"
+	"strings"
 	"time"
 
 	"nightcap/internal/client/claude"
@@ -44,6 +45,8 @@ func openPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, re
 	}
 	reviewOrder, reviewOrderErr := claude.ReviewOrder(ctx, diff)
 	input.ReviewOrder, input.IsMissingReviewOrder = reviewOrder, reviewOrderErr != nil
+	before, after, beforeAfterErr := claude.BeforeAfter(ctx, joinAcceptedUnits(planPR, saved.PRs[planPR.Slug]))
+	input.Before, input.After, input.IsMissingBeforeAfter = before, after, beforeAfterErr != nil
 	translate := func(texts []string) ([]string, error) { return claude.TranslatePlanText(ctx, texts) }
 	secondLang := pickSecondLanguage(nightRun.loaded.Lang)
 	translateBody := func(english string) (string, error) { return claude.TranslateBody(ctx, english, secondLang) }
@@ -87,6 +90,17 @@ func pickSecondLanguage(langs []string) string {
 		}
 	}
 	return ""
+}
+
+// joinAcceptedUnits returns the plan text of planPR's units that ended green or read-code, one after another, for claude.BeforeAfter.
+func joinAcceptedUnits(planPR plan.PR, savedPR state.PR) string {
+	var bodies []string
+	for _, commit := range planPR.Commits {
+		if savedPR.Commits[commit.Title].IsAccepted() {
+			bodies = append(bodies, commit.Body)
+		}
+	}
+	return strings.Join(bodies, "\n\n")
 }
 
 // appToken returns a fresh token for the App nightcap.yml names on the repo at repoDir, or "" when it names none.

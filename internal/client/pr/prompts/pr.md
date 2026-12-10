@@ -36,6 +36,9 @@
 {{- if .IsMissingReviewOrder}}
 - no review order
 {{- end}}
+{{- if .IsMissingBeforeAfter}}
+- no before and after
+{{- end}}
 {{- range .UniqueRisks}}
 - {{.}}
 {{- end}}

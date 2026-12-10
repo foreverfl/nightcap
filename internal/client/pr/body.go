@@ -39,6 +39,7 @@ type BodyInput struct {
 	FailedTranslationLang  string // the second language whose block failed to translate, so the risk section opens with "no <lang> block (translation failed)"
 	IsPlanTextUntranslated bool   // translating the plan text failed, so the risk section says "plan text not translated"
 	IsMissingReviewOrder   bool   // claude could not write the review order, so the risk section says "no review order"
+	IsMissingBeforeAfter   bool   // claude could not write Before and After, so the risk section says "no before and after"
 }
 
 // HasScreenshots reports whether any commit has a screenshot, so the body gets a ## Screens section.
@@ -46,10 +47,10 @@ func (input BodyInput) HasScreenshots() bool {
 	return slices.ContainsFunc(input.Commits, func(commit BodyCommit) bool { return commit.ScreenshotURL != "" })
 }
 
-// HasNoRisk reports whether the risk section would be empty: no missing block, untranslated plan text or missing review order, no read-code reason and no risk line.
+// HasNoRisk reports whether the risk section would be empty: no missing block, untranslated plan text, missing review order or missing Before and After, no read-code reason and no risk line.
 func (input BodyInput) HasNoRisk() bool {
 	hasReadCode := slices.ContainsFunc(input.Commits, func(commit BodyCommit) bool { return commit.ReadCodeReason != "" })
-	return input.FailedTranslationLang == "" && !input.IsPlanTextUntranslated && !input.IsMissingReviewOrder && !hasReadCode && len(input.Risks) == 0
+	return input.FailedTranslationLang == "" && !input.IsPlanTextUntranslated && !input.IsMissingReviewOrder && !input.IsMissingBeforeAfter && !hasReadCode && len(input.Risks) == 0
 }
 
 // UniqueRisks returns the commits' read-code reasons, then the diff's risk lines, each once, in the order they first appear.
