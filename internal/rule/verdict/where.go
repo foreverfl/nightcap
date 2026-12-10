@@ -61,15 +61,16 @@ func splitOutsideBraces(text string) []string {
 	return append(fields, current.String())
 }
 
-// expandBraces turns "dir/{a.go, b.go}" into ["dir/a.go", "dir/b.go"]; an item without braces comes back alone.
+// expandBraces turns "dir/{a.go, b.go}" into ["dir/a.go", "dir/b.go"]; an item without a comma inside braces,
+// such as "clips/{id}/PATCH.hurl", comes back alone.
 func expandBraces(item string) []string {
-	openBrace, closeBrace := strings.Index(item, "{"), strings.LastIndex(item, "}")
-	if openBrace < 0 || closeBrace < openBrace {
+	openBraceIndex, closeBraceIndex := strings.Index(item, "{"), strings.LastIndex(item, "}")
+	if openBraceIndex < 0 || closeBraceIndex < openBraceIndex || !strings.Contains(item[openBraceIndex:closeBraceIndex], ",") {
 		return []string{item}
 	}
-	prefix, suffix := item[:openBrace], item[closeBrace+1:]
+	prefix, suffix := item[:openBraceIndex], item[closeBraceIndex+1:]
 	var paths []string
-	for name := range strings.SplitSeq(item[openBrace+1:closeBrace], ",") {
+	for name := range strings.SplitSeq(item[openBraceIndex+1:closeBraceIndex], ",") {
 		paths = append(paths, prefix+strings.TrimSpace(name)+suffix)
 	}
 	return paths

@@ -38,3 +38,14 @@ func TestWherePathsExpandsBraces(t *testing.T) {
 		t.Fatalf("want %q, got %q", want, paths)
 	}
 }
+
+func TestWherePathsKeepsBracesWithoutComma(t *testing.T) {
+	body := strings.Join([]string{
+		"- [ ] add the hurl",
+		"  - WHERE hurl/rust/github/kinds/{name}/PUT.hurl",
+	}, "\n")
+	want := []string{"hurl/rust/github/kinds/{name}/PUT.hurl"}
+	if paths := WherePaths(body); !slices.Equal(paths, want) {
+		t.Fatalf("want %q, got %q", want, paths)
+	}
+}
