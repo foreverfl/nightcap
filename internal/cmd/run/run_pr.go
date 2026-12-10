@@ -30,7 +30,7 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 	stackBelow := map[string][]string{} // the open PRs a new PR stacks onto, bottom first
 	var openStack []string              // the open PRs right above in the plan, unbroken, bottom first
 	for _, planPR := range plan.Parse(planText) {
-		skipAreasWithoutTestCommand(planPR, nightRun.frontmatter.Test)
+		setHasTestFromFrontmatter(planPR, nightRun.frontmatter.Test)
 		baseFor[planPR.Slug] = "main"
 		if previousOpenBranch != "" {
 			baseFor[planPR.Slug] = previousOpenBranch
@@ -139,12 +139,11 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 	return picked, true, nil
 }
 
-// skipAreasWithoutTestCommand turns HasTest off for every commit of planPR whose area test: names no command for,
-// so picking, running and PR.IsDone pass over it the same way they pass over a commit without a check.
-func skipAreasWithoutTestCommand(planPR plan.PR, commands plan.TestCommands) {
+// setHasTestFromFrontmatter turns HasTest on for every commit of planPR whose area test: names a command for, and off for the rest,
+// whatever its DONE line says. A "none" commit leaves no commit to test, so it is always off.
+func setHasTestFromFrontmatter(planPR plan.PR, commands plan.TestCommands) {
 	for i, commit := range planPR.Commits {
-		if _, hasTestCommand := commands.CommandFor(commit.Area); !hasTestCommand {
-			planPR.Commits[i].HasTest = false
-		}
+		_, hasTestCommand := commands.CommandFor(commit.Area)
+		planPR.Commits[i].HasTest = hasTestCommand && commit.Area != "none"
 	}
 }
