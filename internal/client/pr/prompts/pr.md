@@ -1,4 +1,10 @@
-## What
+{{if .Before}}## Before
+{{.Before}}
+
+## After
+{{.After}}
+
+{{end}}## What
 {{.Summary}}
 {{- if .HasScreenshots}}
 
@@ -29,6 +35,9 @@
 {{- end}}
 {{- if .IsMissingReviewOrder}}
 - no review order
+{{- end}}
+{{- if .IsMissingBeforeAfter}}
+- no before and after
 {{- end}}
 {{- range .UniqueRisks}}
 - {{.}}

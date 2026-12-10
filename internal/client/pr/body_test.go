@@ -39,6 +39,40 @@ func TestBuildBodyListsCommitsAndTheReadCodeReason(t *testing.T) {
 	}
 }
 
+func TestBuildBodyPutsBeforeAndAfterAboveWhat(t *testing.T) {
+	body, err := BuildBody(BodyInput{
+		Before:  "the home screen is empty",
+		After:   "the home screen shows the feed",
+		Summary: "show the feed",
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := strings.Join([]string{
+		"## Before",
+		"the home screen is empty",
+		"",
+		"## After",
+		"the home screen shows the feed",
+		"",
+		"## What",
+		"show the feed",
+		"",
+		"## Review order",
+		"",
+		"## Risks",
+		"- none",
+		"",
+		"## Verified",
+		"```",
+		"",
+		"```",
+	}, "\n") + "\n"
+	if body != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", body, want)
+	}
+}
+
 func TestBuildBodyPutsAScreenshotUnderScreens(t *testing.T) {
 	body, err := BuildBody(BodyInput{
 		Summary: "피드를 보여 준다",
