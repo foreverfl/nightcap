@@ -28,6 +28,8 @@ type BodyCommit struct {
 // BodyInput is everything the PR description is built from: the line under the ## line, the finished commits,
 // the lines RiskLines picked from the diff, the flows ReviewOrder wrote and the last check's tail.
 type BodyInput struct {
+	Before      string // the whole PR's scene today, one or two lines; empty leaves out ## Before and ## After
+	After       string // the same scene once the PR is merged
 	Summary     string
 	Commits     []BodyCommit
 	Risks       []string

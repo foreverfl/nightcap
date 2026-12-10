@@ -1,4 +1,10 @@
-## What
+{{if .Before}}## Before
+{{.Before}}
+
+## After
+{{.After}}
+
+{{end}}## What
 {{.Summary}}
 {{- if .HasScreenshots}}
 
