@@ -34,15 +34,27 @@ func TestLintPlanWithoutTypedPRFails(t *testing.T) {
 	}
 }
 
-func TestLintCommitWithoutTestFails(t *testing.T) {
-	err, stdout := runLint(t, strings.Replace(oneLintPlan(), "go test ./... passes", "테스트가 없음", 1))
+func TestLintCommitWhoseAreaHasNoTestCommandFails(t *testing.T) {
+	frontmatter := strings.Join([]string{
+		"---",
+		"test: {front: npm test}",
+		"---",
+	}, "\n") + "\n"
+	err, stdout := runLint(t, frontmatter+oneLintPlan())
 	want := strings.Join([]string{
 		"PR: feat: a (b)",
-		"  no test: read the docs",
-		"    DONE must name one of: hurl, go test, make check, cargo test, npm test, playwright test",
+		"  no test command for area back: read the docs",
+		"    add back: <command> under test: in the frontmatter",
 	}, "\n") + "\n"
 	if err == nil || stdout != want {
 		t.Fatalf("want an error and %q, got %v %q", want, err, stdout)
+	}
+}
+
+func TestLintIgnoresTheWordsInDONE(t *testing.T) {
+	err, stdout := runLint(t, strings.Replace(oneLintPlan(), "go test ./... passes", "swift test passes", 1))
+	if err != nil || stdout != "PR: feat: a (b)\n" {
+		t.Fatalf("want no error and %q, got %v %q", "PR: feat: a (b)\n", err, stdout)
 	}
 }
 

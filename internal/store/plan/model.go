@@ -35,7 +35,7 @@ func (planPR PR) IsPerson() bool {
 	return planPR.Mark == MarkPerson
 }
 
-// CheckedTitles returns the titles of the commits whose DONE names a check, the ones a night run takes.
+// CheckedTitles returns the titles of the commits with HasTest set, the ones a night run takes.
 func (planPR PR) CheckedTitles() []string {
 	var titles []string
 	for _, commit := range planPR.Commits {
@@ -52,7 +52,7 @@ type Commit struct {
 	Area    string // from the same tag, e.g. "back"; empty without a tag
 	Title   string // the title with the tag taken off
 	Body    string // the checkbox line, tag taken off, plus its indented lines, fences included
-	HasTest bool   // the DONE line names a check, so a night run may take it
+	HasTest bool   // test: has a command for Area, so a night run may take it; set by run, never by Parse
 }
 
 // Meta is the plan file's frontmatter: which repo the plan runs in and how its commits are tested.

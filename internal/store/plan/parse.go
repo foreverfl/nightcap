@@ -15,9 +15,6 @@ var Areas = []string{"front", "back", "cli", "sql", "infra", "config", "docs", "
 // marks maps each reading mark written before a PR's type to its Mark.
 var marks = map[string]Mark{"🤖": MarkAuto, "📄": MarkReadPR, "👤": MarkPerson}
 
-// TestNames are the checks a commit's DONE line may name; a DONE without one leaves the commit to a person.
-var TestNames = []string{"hurl", "go test", "make check", "cargo test", "npm test", "playwright test"}
-
 // Parse returns every "## type: title (slug)" PR in a plan file with its open commits, in file order.
 // A "##" line without a known type or a slug is skipped together with the commits under it.
 func Parse(text string) []PR {
@@ -31,7 +28,6 @@ func Parse(text string) []PR {
 			return
 		}
 		current.Body = strings.TrimRight(current.Body, "\n")
-		current.HasTest = hasTest(current.Body)
 		last := &planPRs[len(planPRs)-1]
 		last.Commits = append(last.Commits, *current)
 		current = nil
@@ -140,20 +136,4 @@ func splitTag(title string) (repo, area, rest string) {
 // isIndented reports whether line starts with a space or a tab.
 func isIndented(line string) bool {
 	return strings.HasPrefix(line, " ") || strings.HasPrefix(line, "\t")
-}
-
-// hasTest reports whether the commit's DONE line names one of TestNames.
-func hasTest(body string) bool {
-	for _, line := range strings.Split(body, "\n") {
-		doneLine, isDone := strings.CutPrefix(strings.TrimSpace(line), "- DONE")
-		if !isDone {
-			continue
-		}
-		for _, name := range TestNames {
-			if strings.Contains(doneLine, name) {
-				return true
-			}
-		}
-	}
-	return false
 }
