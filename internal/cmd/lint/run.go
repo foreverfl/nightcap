@@ -12,7 +12,8 @@ import (
 	"nightcap/internal/store/plan"
 )
 
-// Run prints what in the plan file args[0] a night run cannot use: 👤 PRs, PRs without a mark, commits without a test,
+// Run prints what in the plan file args[0] a night run cannot use: 👤 PRs, PRs without a mark,
+// commits whose area has no command under the frontmatter's test: (checked only when test: is there),
 // commits without a "[repo/area]" tag or with an area not in plan.Areas, and unreadable WHERE paths.
 // It fails when it finds any of those or cannot read the file.
 func Run(args []string, stdout io.Writer) error {
@@ -20,6 +21,10 @@ func Run(args []string, stdout io.Writer) error {
 		return errors.New("lint: name a plan file")
 	}
 	planText, err := os.ReadFile(args[0])
+	if err != nil {
+		return err
+	}
+	meta, err := plan.ParseMeta(string(planText))
 	if err != nil {
 		return err
 	}
@@ -42,9 +47,12 @@ func Run(args []string, stdout io.Writer) error {
 		}
 		fmt.Fprintf(stdout, "PR: %s: %s (%s)\n", planPR.Type, planPR.Title, planPR.Slug)
 		for _, commit := range planPR.Commits {
-			if !commit.HasTest {
-				fmt.Fprintf(stdout, "  no test: %s\n", commit.Title)
-				fmt.Fprintf(stdout, "    DONE must name one of: %s\n", strings.Join(plan.TestNames, ", "))
+			_, hasTestCommand := meta.Test.CommandFor(commit.Area)
+			isRunnableArea := commit.Area != "" && commit.Area != "none"
+			// test: {front: npm test} with a [blog-v2/back] unit → back runs at night but has no command to judge it
+			if isRunnableArea && !meta.Test.IsEmpty() && !hasTestCommand {
+				fmt.Fprintf(stdout, "  no test command for area %s: %s\n", commit.Area, commit.Title)
+				fmt.Fprintf(stdout, "    add %s: <command> under test: in the frontmatter\n", commit.Area)
 				hasProblem = true
 			}
 			if commit.Area == "" {

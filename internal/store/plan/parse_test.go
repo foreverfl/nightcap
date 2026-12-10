@@ -71,20 +71,6 @@ func TestParseIgnoresCheckboxInsideFence(t *testing.T) {
 	}
 }
 
-func TestParseMarksCommitWithoutTestName(t *testing.T) {
-	text := strings.Replace(onePR(), "go test ./internal/feed passes", "read it by hand", 1)
-	if Parse(text)[0].Commits[0].HasTest {
-		t.Fatal("HasTest = true, want false")
-	}
-}
-
-func TestParseCountsPlaywrightAsTest(t *testing.T) {
-	text := strings.Replace(onePR(), "go test ./internal/feed passes", "cd web && npx playwright test e2e/github.spec.ts passes", 1)
-	if !Parse(text)[0].Commits[0].HasTest {
-		t.Fatal("HasTest = false, want true")
-	}
-}
-
 func TestParseSkipsPRWithoutType(t *testing.T) {
 	text := strings.Replace(onePR(), "feat: 홈 화면 피드 (home-feed)", "홈 화면 피드", 1)
 	if planPRs := Parse(text); len(planPRs) != 0 {
@@ -93,9 +79,10 @@ func TestParseSkipsPRWithoutType(t *testing.T) {
 }
 
 func TestPickSkipsPRWithoutTestableCommit(t *testing.T) {
-	manual := strings.Replace(onePR(), "go test ./internal/feed passes", "read it by hand", 1)
 	second := strings.Replace(onePR(), "(home-feed)", "(home-feed-2)", 1)
-	planPR, ok := Pick(Parse(manual + "\n" + second))
+	planPRs := Parse(onePR() + "\n" + second)
+	planPRs[1].Commits[0].HasTest = true
+	planPR, ok := Pick(planPRs)
 	if !ok || planPR.Slug != "home-feed-2" {
 		t.Fatalf("got %q, %v; want home-feed-2", planPR.Slug, ok)
 	}
@@ -111,14 +98,8 @@ func TestParseReadsExamplePlans(t *testing.T) {
 		if len(planPRs) != 2 || !planPRs[1].IsPerson() {
 			t.Fatalf("%s: got %d planPRs, want 2 with the second one 👤", path, len(planPRs))
 		}
-		withTest := 0
-		for _, commit := range planPRs[0].Commits {
-			if commit.HasTest {
-				withTest++
-			}
-		}
-		if len(planPRs[0].Commits) != 2 || withTest != 2 {
-			t.Fatalf("%s: got %d commits, %d with a test; want 2 and 2", path, len(planPRs[0].Commits), withTest)
+		if len(planPRs[0].Commits) != 2 {
+			t.Fatalf("%s: got %d commits, want 2", path, len(planPRs[0].Commits))
 		}
 	}
 }

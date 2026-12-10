@@ -65,8 +65,7 @@ Notes can be listed and added over HTTP, so the web page has something to call.
 - The whole commit text is handed to the agent as it is.
 - `BEFORE` and `AFTER` are the first two lines: what the user meets today, and what they meet once the commit lands, with real values. The agent sees only this commit, so it reads the intent from these two lines.
 - `- [x]` commits are done and skipped.
-- `DONE` names the test that proves the commit: `hurl`, `go test`, `make check`, `cargo test`, `npm test` or `playwright test`.
-- A commit whose `DONE` names no test is left for a person; a night run skips it.
+- `DONE` tells the agent when the commit is finished. nightcap does not read it: a night run takes a commit when `test:` has a command for its area, and never takes a `none` commit.
 - `WHERE` lists the files the commit may touch; a change outside them goes into the PR's risk list.
 
 ## Screenshots

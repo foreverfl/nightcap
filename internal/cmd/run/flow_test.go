@@ -77,6 +77,36 @@ func TestRunSkipsAUnitWhoseAreaHasNoTestCommand(t *testing.T) {
 	}
 }
 
+func TestRunTakesUnitsByTestCommandNotByDone(t *testing.T) {
+	repo := testsetup.SetUpRepoWithOneCommitPlan(t)
+	testsetup.UseFakeClaude(t)
+	planText := strings.Join([]string{
+		"---",
+		"repo: " + repo,
+		"test: \"true\"",
+		`protected: ["*_test.go"]`,
+		"dependencies: [go.mod, go.sum]",
+		"---",
+		"",
+		"## 📄 feat: first (first)",
+		"",
+		"- [ ] [first/none] look at the data",
+		"  - DONE  go test passes",
+		"- [ ] [first/cli] add the flag",
+		"  - DONE  swift test passes",
+	}, "\n") + "\n"
+	if err := os.WriteFile("commit-bot.md", []byte(planText), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var stdout bytes.Buffer
+	if err := Run(context.Background(), []string{"commit-bot.md"}, "dev", &stdout); err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(stdout.String(), "  skip  look at the data\n  take  add the flag\n") {
+		t.Fatalf("stdout should skip the none unit and take the cli unit, got %q", stdout.String())
+	}
+}
+
 func TestRunWritesWhatItPrintsToRunLog(t *testing.T) {
 	repo := testsetup.SetUpRepoWithOneCommitPlan(t)
 	testsetup.UseFakeClaude(t)
