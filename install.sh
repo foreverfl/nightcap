@@ -21,7 +21,7 @@ fi
 
 bin_dir="$HOME/.local/bin"
 mkdir -p "$bin_dir"
-curl -fsSL "$url" -o "$bin_dir/nightcap.new"
+curl -fsSL --retry 3 --retry-all-errors "$url" -o "$bin_dir/nightcap.new"
 chmod +x "$bin_dir/nightcap.new"
 # macOS kills a binary overwritten in place while it runs; a rename leaves the running one intact.
 mv -f "$bin_dir/nightcap.new" "$bin_dir/nightcap"
