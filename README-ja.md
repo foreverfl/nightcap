@@ -114,3 +114,21 @@ nightcap は対象リポジトリにブランチ以外何も書かない。そ�
 ```
 
 `XDG_CONFIG_HOME` · `XDG_DATA_HOME` があれば、設定・記録のフォルダはその下に置く。旧バージョンが記録フォルダに残した `logs/` と `runs/<日付>/<時刻>.jsonl` はそのまま残す。
+
+`events.jsonl` には次のことが起きるたびに 1 行ずつ足される。1 ラウンド目で test が失敗し、2 ラウンド目で通ったコミット 1 つならこう残る:
+
+```text
+{"kind":"run_start","at":"2026-12-13T20:58:52+09:00"}
+{"kind":"commit_start","at":"…","pr":"specs-rust","commit":"describe /likes in TypeSpec"}
+{"kind":"round","at":"…","pr":"specs-rust","commit":"…","round":1,"seconds":28,"session_id":"dfb19f66-…"}
+{"kind":"test","at":"…","pr":"specs-rust","commit":"…","result":"red"}
+{"kind":"round","at":"…","pr":"specs-rust","commit":"…","round":2,"seconds":41,"session_id":"dfb19f66-…"}
+{"kind":"test","at":"…","pr":"specs-rust","commit":"…","result":"green"}
+{"kind":"verdict","at":"…","pr":"specs-rust","commit":"…","result":"green"}
+{"kind":"pr_open","at":"…","pr":"specs-rust","commit":"…","url":"https://github.com/foreverfl/blog-v2/pull/156"}
+{"kind":"run_end","at":"…"}
+```
+
+- `round` · `test` は、判定が green になるかコミットが止まるまでラウンドごとに繰り返される。`verdict` は `test` が green のときだけ続く。
+- `blocked` は、コミットがラウンドを使い切るか同じ失敗を繰り返したときに書かれる。
+- `run_end` は、実行が途中で止まったとき `session 85% ≥ 80` のような `reason` を持つ。

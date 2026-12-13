@@ -114,3 +114,21 @@ nightcap writes nothing into your repo but the branch. Everything else lives her
 ```
 
 `XDG_CONFIG_HOME` and `XDG_DATA_HOME` move the config and data folders when set. Older versions left `logs/` and `runs/<date>/<time>.jsonl` in the data folder; nightcap leaves them as they are.
+
+`events.jsonl` gets one line each time one of these happens. A commit whose test fails on the first round and passes on the second leaves:
+
+```text
+{"kind":"run_start","at":"2026-12-13T20:58:52+09:00"}
+{"kind":"commit_start","at":"…","pr":"specs-rust","commit":"describe /likes in TypeSpec"}
+{"kind":"round","at":"…","pr":"specs-rust","commit":"…","round":1,"seconds":28,"session_id":"dfb19f66-…"}
+{"kind":"test","at":"…","pr":"specs-rust","commit":"…","result":"red"}
+{"kind":"round","at":"…","pr":"specs-rust","commit":"…","round":2,"seconds":41,"session_id":"dfb19f66-…"}
+{"kind":"test","at":"…","pr":"specs-rust","commit":"…","result":"green"}
+{"kind":"verdict","at":"…","pr":"specs-rust","commit":"…","result":"green"}
+{"kind":"pr_open","at":"…","pr":"specs-rust","commit":"…","url":"https://github.com/foreverfl/blog-v2/pull/156"}
+{"kind":"run_end","at":"…"}
+```
+
+- `round` and `test` repeat once per round until the verdict is green or the commit is blocked. `verdict` follows only a green `test`.
+- `blocked` is written when a commit runs out of rounds or keeps failing the same way.
+- `run_end` carries a `reason` when the run stopped early, such as `session 85% ≥ 80`.

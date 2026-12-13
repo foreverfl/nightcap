@@ -114,3 +114,21 @@ nightcap은 대상 레포에 브랜치 말고 아무것도 쓰지 않는다. 나
 ```
 
 `XDG_CONFIG_HOME` · `XDG_DATA_HOME`이 있으면 설정 · 기록 폴더가 그 밑으로 간다. 옛 버전이 기록 폴더에 남긴 `logs/`와 `runs/<날짜>/<시각>.jsonl`은 그대로 둔다.
+
+`events.jsonl`에는 아래 일이 있을 때마다 한 줄씩 붙는다. 첫 바퀴에서 test가 실패하고 둘째 바퀴에서 통과한 커밋 하나면 이렇게 남는다:
+
+```text
+{"kind":"run_start","at":"2026-12-13T20:58:52+09:00"}
+{"kind":"commit_start","at":"…","pr":"specs-rust","commit":"describe /likes in TypeSpec"}
+{"kind":"round","at":"…","pr":"specs-rust","commit":"…","round":1,"seconds":28,"session_id":"dfb19f66-…"}
+{"kind":"test","at":"…","pr":"specs-rust","commit":"…","result":"red"}
+{"kind":"round","at":"…","pr":"specs-rust","commit":"…","round":2,"seconds":41,"session_id":"dfb19f66-…"}
+{"kind":"test","at":"…","pr":"specs-rust","commit":"…","result":"green"}
+{"kind":"verdict","at":"…","pr":"specs-rust","commit":"…","result":"green"}
+{"kind":"pr_open","at":"…","pr":"specs-rust","commit":"…","url":"https://github.com/foreverfl/blog-v2/pull/156"}
+{"kind":"run_end","at":"…"}
+```
+
+- `round` · `test`는 판정이 green이 되거나 커밋이 막힐 때까지 바퀴마다 되풀이된다. `verdict`는 `test`가 green일 때만 뒤따른다.
+- `blocked`는 커밋이 바퀴를 다 쓰거나 같은 실패를 되풀이할 때 찍힌다.
+- `run_end`는 실행이 일찍 멈췄으면 `session 85% ≥ 80` 같은 `reason`을 함께 담는다.
