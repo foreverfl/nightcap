@@ -10,6 +10,8 @@ repo: ~/workspace/apps-web/notes
 test:
   back: go vet ./... && go test ./...
   front: cd web && npm test && npx playwright test
+ready:
+  front: curl -sf -o /dev/null http://localhost:3000
 protected: ["*.hurl", "*_test.go", "Makefile"]
 dependencies: [go.mod, go.sum]
 ---
@@ -20,6 +22,7 @@ dependencies: [go.mod, go.sum]
 - `test`: the command every commit must pass, run in the repo folder.
   - One line (`test: make check`) runs for every commit.
   - Lines per area run for the commits tagged with that area. A commit whose area has no line is skipped and the run prints `skip  <title>: no test command for area <area>`.
+- `ready` (optional): a command that must pass before the run starts, written the same way as `test`. For each area tonight's commits are in, nightcap runs that area's command once in the repo folder. When one fails, the run prints `nightcap: run: not ready: <area>: <command>` and ends before it touches a branch.
 - `protected`: contract files the agent may add but not edit or delete.
 - `dependencies`: dependency files the agent may not touch.
 - `screenshots_dir` (optional): the folder the e2e test leaves its screenshots in, from the repo root, such as `web/test-results`. Without it no screenshot goes into the PR. See Screenshots below.
