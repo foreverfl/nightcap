@@ -46,7 +46,13 @@ func TranslateBody(ctx context.Context, english, lang string) (string, error) {
 	if !isKnown {
 		language = lang
 	}
-	instructions := "Translate this GitHub PR body from English into " + language + ". Keep the ## headings in English, and keep markdown, code, paths and identifiers as they are. Reply with the translation only."
+	instructions := strings.Join([]string{
+		"Translate this GitHub PR body from English into " + language + ".",
+		"Keep every line that starts with \"## \" in English, as it is.",
+		"Translate every line that starts with \"### \", but keep the words Files and Why, and a leading \"Shape N.\", in English.",
+		"Keep markdown, code, paths and identifiers as they are.",
+		"Reply with the translation only.",
+	}, "\n")
 	return askOnce(ctx, "translate body", instructions+"\n\n"+english)
 }
 
