@@ -15,6 +15,21 @@ func TestRiskLinesNameTheFileThatReadsEnv(t *testing.T) {
 	}
 }
 
+func TestRiskLinesSkipARouteWrittenOnlyInTheSpec(t *testing.T) {
+	added := []git.AddedLine{{Path: "doc-source/typespec/rust/health.tsp", Text: `@route("/health")`}}
+	if risks := RiskLines(nil, added); len(risks) != 0 {
+		t.Fatalf("a TypeSpec @route adds no endpoint, so it should give no risk lines, got %q", risks)
+	}
+}
+
+func TestRiskLinesNameARouteAddedToTheServer(t *testing.T) {
+	added := []git.AddedLine{{Path: "services/rust/src/main.rs", Text: `        .route("/health", get(health))`}}
+	want := []string{`new route: services/rust/src/main.rs: .route("/health", get(health))`}
+	if risks := RiskLines(nil, added); !slices.Equal(risks, want) {
+		t.Fatalf("want %q, got %q", want, risks)
+	}
+}
+
 func TestRiskLinesAreEmptyWithoutRiskyLines(t *testing.T) {
 	added := []git.AddedLine{{Path: "internal/feed/feed.go", Text: "	return items"}}
 	if risks := RiskLines(nil, added); len(risks) != 0 {

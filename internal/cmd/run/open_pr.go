@@ -45,6 +45,9 @@ func openPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, re
 	}
 	reviewOrder, reviewOrderErr := claude.ReviewOrder(ctx, diff)
 	input.ReviewOrder, input.IsMissingReviewOrder = reviewOrder, reviewOrderErr != nil
+	if reviewOrderErr != nil {
+		indent.Fprintf(stdout, 1, "review order failed: %s\n", strings.TrimSpace(reviewOrderErr.Error()))
+	}
 	before, after, beforeAfterErr := claude.BeforeAfter(ctx, joinAcceptedUnits(planPR, saved.PRs[planPR.Slug]))
 	input.Before, input.After, input.IsMissingBeforeAfter = before, after, beforeAfterErr != nil
 	translate := func(texts []string) ([]string, error) { return claude.TranslatePlanText(ctx, texts) }

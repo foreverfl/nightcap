@@ -19,7 +19,8 @@ var riskWords = []struct {
 
 var signatureStarts = []string{"func ", "pub fn "}
 
-var routeMarks = []string{".route(", "@route"}
+// axum's .route("/health", get(health)) adds an endpoint; a TypeSpec @route only describes one, so it is left out
+var routeMarks = []string{".route("}
 
 // RiskLines returns one line per thing in the branch's diff a reviewer should look at: files whose added lines
 // read env, call the network or delete, added function signatures and routes, and changed .sql files. Empty when none.
