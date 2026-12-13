@@ -107,6 +107,37 @@ func TestRunTakesUnitsByTestCommandNotByDone(t *testing.T) {
 	}
 }
 
+func TestRunDoesNotStartWhenAnAreaIsNotReady(t *testing.T) {
+	repo := testsetup.SetUpRepoWithOneCommitPlan(t)
+	testsetup.UseFakeClaude(t)
+	planText := strings.Join([]string{
+		"---",
+		"repo: " + repo,
+		"test: \"true\"",
+		"ready:",
+		"  front: \"false\"",
+		`protected: ["*_test.go"]`,
+		"dependencies: [go.mod, go.sum]",
+		"---",
+		"",
+		"## 📄 feat: first (first)",
+		"",
+		"- [ ] [first/front] show the tab",
+		"  - DONE  npx playwright test passes",
+	}, "\n") + "\n"
+	if err := os.WriteFile("commit-bot.md", []byte(planText), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	err := Run(context.Background(), []string{"commit-bot.md"}, "dev", &bytes.Buffer{})
+	if err == nil || err.Error() != "run: not ready: front: false" {
+		t.Fatalf("err = %v", err)
+	}
+	branch, _ := exec.Command("git", "-C", repo, "branch", "--show-current").Output()
+	if string(branch) != "main\n" {
+		t.Fatalf("branch = %q, want main", branch)
+	}
+}
+
 func TestRunWritesWhatItPrintsToRunLog(t *testing.T) {
 	repo := testsetup.SetUpRepoWithOneCommitPlan(t)
 	testsetup.UseFakeClaude(t)
