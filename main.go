@@ -96,7 +96,7 @@ func dispatch(args []string, stdout, stderr io.Writer) int {
 	case "config":
 		err = configcmd.Run()
 	case "update":
-		err = update.Run(stdout, stderr)
+		err = update.Run(version, stdout, stderr)
 	case "version":
 		fmt.Fprintln(stdout, "nightcap", version)
 	default:
