@@ -10,6 +10,8 @@ repo: ~/workspace/apps-web/notes
 test:
   back: go vet ./... && go test ./...
   front: cd web && npm test && npx playwright test
+ready:
+  front: curl -sf -o /dev/null http://localhost:3000
 protected: ["*.hurl", "*_test.go", "Makefile"]
 dependencies: [go.mod, go.sum]
 ---
@@ -20,6 +22,7 @@ dependencies: [go.mod, go.sum]
 - `test`: 커밋마다 통과해야 하는 명령. 레포 폴더에서 돈다.
   - 한 줄(`test: make check`)이면 모든 커밋에 그 명령이 돈다.
   - 영역마다 줄을 나누면 그 영역 태그가 붙은 커밋에 그 줄이 돈다. 영역에 줄이 없는 커밋은 건너뛰고, 실행 화면에 `skip  <제목>: no test command for area <영역>`이 찍힌다.
+- `ready`(없어도 됨): 일을 시작하기 전에 통과해야 하는 명령. `test`와 같은 모양으로 쓴다. 오늘 돌릴 커밋의 영역마다 그 영역의 명령을 레포 폴더에서 한 번씩 돌린다. 하나라도 실패하면 `nightcap: run: not ready: <영역>: <명령>`을 찍고, 브랜치를 건드리기 전에 끝난다.
 - `protected`: 에이전트가 더할 수는 있지만 고치거나 지울 수 없는 계약 파일.
 - `dependencies`: 에이전트가 건드릴 수 없는 의존성 파일.
 - `screenshots_dir`(없어도 됨): e2e 테스트가 그림을 남기는 폴더. 레포 루트부터 쓴다. 예: `web/test-results`. 없으면 PR에 그림이 실리지 않는다. 아래 「화면 그림」 참고.

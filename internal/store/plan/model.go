@@ -59,6 +59,7 @@ type Commit struct {
 type Meta struct {
 	Repo           string       `yaml:"repo"`            // a leading "~/" is expanded to the home folder
 	Test           TestCommands `yaml:"test"`            // shell command that proves a commit, such as make check
+	Ready          TestCommands `yaml:"ready"`           // shell command that must pass before the run starts, such as a curl to the dev server
 	Protected      []string     `yaml:"protected"`       // contract file globs the agent may add but not edit or delete
 	Dependencies   []string     `yaml:"dependencies"`    // dependency file globs the agent may not touch
 	ScreenshotsDir string       `yaml:"screenshots_dir"` // folder the e2e test leaves its screenshots in, such as web/test-results

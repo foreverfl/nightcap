@@ -1,6 +1,7 @@
 ---
 repo: ~/workspace/apps-web/notes
 test: make check
+ready: curl -sf -o /dev/null http://localhost:3000
 protected: ["*.hurl", "*_test.go", "Makefile"]
 dependencies: [go.mod, go.sum]
 ---
