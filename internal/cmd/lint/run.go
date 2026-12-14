@@ -41,7 +41,7 @@ func Run(args []string, stdout io.Writer) error {
 		}
 		if planPR.Mark == plan.MarkNone {
 			fmt.Fprintf(stdout, "no mark: %s: %s (%s)\n", planPR.Type, planPR.Title, planPR.Slug)
-			fmt.Fprintf(stdout, "    put 🤖 or 📄 after ##, or 👤 for a PR a person does: ## 📄 %s: %s (%s)\n", planPR.Type, planPR.Title, planPR.Slug)
+			fmt.Fprintf(stdout, "    put 📄 after ##, or 👤 for a PR a person does: ## 📄 %s: %s (%s)\n", planPR.Type, planPR.Title, planPR.Slug)
 			hasProblem = true
 			continue
 		}

@@ -50,7 +50,7 @@ func Message(summary Summary) string {
 	return strings.Join(lines, "\n")
 }
 
-// prLine draws one PR as "<result> <mark> <title> · n/m · <state> · <link>"; a finished 🤖 PR reads "auto-merge", as nothing has merged yet.
+// prLine draws one PR as "<result> <mark> <title> · n/m · <state> · <link>".
 func prLine(pr PR) string {
 	result, state, link := "✅", "open", pr.URL
 	switch {
@@ -58,8 +58,6 @@ func prLine(pr PR) string {
 		result, state, link = "🔴", pr.Failure, "no PR"
 	case pr.Done < pr.Total:
 		result = "🟡"
-	case pr.Mark == plan.MarkAuto:
-		state = "auto-merge"
 	}
 	return fmt.Sprintf("%s %s %s · %d/%d · %s · %s", result, pr.Mark.Emoji(), pr.Title, pr.Done, pr.Total, state, link)
 }

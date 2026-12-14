@@ -100,7 +100,7 @@ func TestLintPRWithoutAMarkFails(t *testing.T) {
 	err, stdout := runLint(t, strings.Replace(oneLintPlan(), "📄 ", "", 1))
 	want := strings.Join([]string{
 		"no mark: feat: a (b)",
-		"    put 🤖 or 📄 after ##, or 👤 for a PR a person does: ## 📄 feat: a (b)",
+		"    put 📄 after ##, or 👤 for a PR a person does: ## 📄 feat: a (b)",
 	}, "\n") + "\n"
 	if err == nil || stdout != want {
 		t.Fatalf("want an error and %q, got %v %q", want, err, stdout)

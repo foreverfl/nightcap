@@ -39,14 +39,14 @@ func TestMessageWithoutUsageIsTheFirstLineOnly(t *testing.T) {
 func TestMessageDrawsOneLinePerPR(t *testing.T) {
 	summary := oneSummary()
 	summary.PRs = []PR{
-		{Mark: plan.MarkAuto, Title: "test: 피드 hurl 파일 (feed-hurl)", Done: 3, Total: 3, URL: "https://github.com/foreverfl/blog-v2/pull/41"},
+		{Mark: plan.MarkReadPR, Title: "test: 피드 hurl 파일 (feed-hurl)", Done: 3, Total: 3, URL: "https://github.com/foreverfl/blog-v2/pull/41"},
 		{Mark: plan.MarkReadPR, Title: "feat: 검색 (search)", Done: 0, Total: 2, Failure: "blocked"},
 		{Mark: plan.MarkReadPR, Title: "fix: 빈 피드 (empty-feed)", Done: 1, Total: 2, URL: "https://github.com/foreverfl/blog-v2/pull/43"},
 	}
 	want := strings.Join([]string{
 		"🌙 nightcap blog-v2 · 23:05 → 03:40",
 		"",
-		"✅ 🤖 test: 피드 hurl 파일 (feed-hurl) · 3/3 · auto-merge · https://github.com/foreverfl/blog-v2/pull/41",
+		"✅ 📄 test: 피드 hurl 파일 (feed-hurl) · 3/3 · open · https://github.com/foreverfl/blog-v2/pull/41",
 		"🔴 📄 feat: 검색 (search) · 0/2 · blocked · no PR",
 		"🟡 📄 fix: 빈 피드 (empty-feed) · 1/2 · open · https://github.com/foreverfl/blog-v2/pull/43",
 	}, "\n")

@@ -10,7 +10,6 @@ type Config struct {
 	AllowedTools   []string `yaml:"allowed_tools"`    // claude --allowedTools; read, edit, and only local commands
 	Webhook        string   `yaml:"webhook"`          // Discord or Slack webhook URL for the end-of-night message; empty sends nothing
 	Lang           []string `yaml:"lang"`             // PR body: English, plus one more language as a second block, e.g. [en] or [en, ja]
-	MergeMethod    string   `yaml:"merge_method"`     // how a 🤖 PR auto-merges: rebase, otherwise merge
 	AuthorName     string   `yaml:"author_name"`      // author and committer of night commits, set only with author_email; empty keeps the gitconfig
 	AuthorEmail    string   `yaml:"author_email"`
 	AppID          int64    `yaml:"app_id"`  // GitHub App nightcap signs in as, set only with app_key; 0 skips it
