@@ -36,6 +36,16 @@ func (savedPR PR) IsDone(checkedTitles []string) bool {
 	return true
 }
 
+// HasFailed reports whether one of the PR's commits ended red or blocked, the results after which the PR's branch is thrown away.
+func (savedPR PR) HasFailed() bool {
+	for _, commit := range savedPR.Commits {
+		if commit.Result == "red" || commit.Result == "blocked" {
+			return true
+		}
+	}
+	return false
+}
+
 // IsAccepted reports whether the commit ended green or read-code, the two results a PR keeps.
 func (commit Commit) IsAccepted() bool {
 	return commit.Result == "green" || commit.Result == "read-code"

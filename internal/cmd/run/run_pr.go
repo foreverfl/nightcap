@@ -57,7 +57,7 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 				if _, err := git.DeleteRemoteBranch(nightRun.frontmatter.Repo, planPR.Type+"/"+planPR.Slug); err != nil {
 					return picked, false, err
 				}
-				if err := state.ForgetPR(nightRun.statePath, planPR.Slug); err != nil {
+				if err := state.DeletePR(nightRun.statePath, planPR.Slug); err != nil {
 					return picked, false, err
 				}
 				fmt.Fprintf(stdout, "redo %s: PR closed\n", planPR.Title)
@@ -100,11 +100,13 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 		}
 	}
 
+	lastAcceptedTitle := ""
 	for index, commit := range planPR.Commits {
 		if !commit.HasTest {
 			continue
 		}
 		if done, _ := state.IsAccepted(nightRun.statePath, planPR.Slug, commit.Title); done {
+			lastAcceptedTitle = commit.Title
 			continue // done in an earlier run; the plan still shows it as [ ]
 		}
 		// a failed /usage reads as unknown usage; the percent limits are skipped and the rate-limit error is trusted instead
@@ -128,13 +130,16 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 		if !accepted {
 			return picked, false, nil // red, blocked or stopped: the commits below stand on this one
 		}
-		if err := openPR(ctx, stdout, nightRun, repoDir, base, stackBelow[planPR.Slug], planPR, commit.Title, hasPR[planPR.Slug]); err != nil {
-			return picked, false, err
-		}
-		hasPR[planPR.Slug] = true
-		if err := labelWhenFinished(ctx, stdout, nightRun.statePath, repoDir, planPR, nightRun.loaded); err != nil {
-			return picked, false, err
-		}
+		lastAcceptedTitle = commit.Title
+	}
+	if lastAcceptedTitle == "" {
+		return picked, true, nil // every commit was skipped: the branch has no commit to open a PR with
+	}
+	if err := openPR(ctx, stdout, nightRun, repoDir, base, stackBelow[planPR.Slug], planPR, lastAcceptedTitle, hasPR[planPR.Slug]); err != nil {
+		return picked, false, err
+	}
+	if err := labelWhenFinished(ctx, stdout, nightRun.statePath, repoDir, planPR, nightRun.loaded); err != nil {
+		return picked, false, err
 	}
 	return picked, true, nil
 }

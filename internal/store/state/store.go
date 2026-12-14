@@ -65,8 +65,8 @@ func SaveCommit(path, prSlug, commitTitle string, commit Commit) error {
 	return Save(path, current)
 }
 
-// ForgetPR drops everything recorded for the PR prSlug, so the next pass takes all its commits again.
-func ForgetPR(path, prSlug string) error {
+// DeletePR deletes everything recorded for the PR prSlug, so the next pass takes all its commits again.
+func DeletePR(path, prSlug string) error {
 	current, err := Load(path)
 	if err != nil {
 		return err
