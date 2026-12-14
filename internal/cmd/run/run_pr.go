@@ -57,7 +57,7 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 				if _, err := git.DeleteRemoteBranch(nightRun.frontmatter.Repo, planPR.Type+"/"+planPR.Slug); err != nil {
 					return picked, false, err
 				}
-				if err := state.ForgetPR(nightRun.statePath, planPR.Slug); err != nil {
+				if err := state.DeletePR(nightRun.statePath, planPR.Slug); err != nil {
 					return picked, false, err
 				}
 				fmt.Fprintf(stdout, "redo %s: PR closed\n", planPR.Title)
