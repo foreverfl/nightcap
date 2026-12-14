@@ -76,7 +76,7 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 			fmt.Fprintln(os.Stderr, "restore:", err)
 			return
 		}
-		if err := clearFailedPRs(meta.Repo, statePath, pickedPRs); err != nil {
+		if err := clearFailedPRs(meta.Repo, statePath, planPath, pickedPRs); err != nil {
 			fmt.Fprintln(os.Stderr, "clear:", err)
 		}
 	}()
@@ -154,19 +154,32 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 	}
 }
 
-// clearFailedPRs deletes the local branch and the state of each of pickedPRs that has a red or blocked commit,
+// clearFailedPRs deletes the local branch and the state of each of pickedPRs that has a red or blocked commit, and turns its "- [x]" lines in the plan back into "- [ ]",
 // so the next morning starts from the repo's own branch; the repo must already be off those branches.
-func clearFailedPRs(repo, statePath string, pickedPRs []plan.PR) error {
+func clearFailedPRs(repo, statePath, planPath string, pickedPRs []plan.PR) error {
 	if len(pickedPRs) == 0 {
 		return nil // the run ended before it took a PR, maybe before statePath was set
 	}
-	saved, err := state.Load(statePath)
+	stateJSON, err := state.Load(statePath)
 	if err != nil {
 		return err
 	}
+	planText, err := os.ReadFile(planPath)
+	if err != nil {
+		return err
+	}
+	planTextToRevise := string(planText)
+	// stateJSON.PRs: {"api-client-ready": {"commits": {"add it": {"result": "green"}, "show it": {"result": "blocked"}}}}
 	for _, pickedPR := range pickedPRs {
-		if !saved.PRs[pickedPR.Slug].HasFailed() {
+		savedPR := stateJSON.PRs[pickedPR.Slug]
+		if !savedPR.HasFailed() {
 			continue
+		}
+		// savedPR.Commits: {"add it": {"result": "green"}, "show it": {"result": "blocked"}}
+		for title, commit := range savedPR.Commits {
+			if commit.IsAccepted() {
+				planTextToRevise, _ = plan.Uncheck(planTextToRevise, title)
+			}
 		}
 		if err := git.DeleteBranch(repo, pickedPR.Type+"/"+pickedPR.Slug); err != nil {
 			return err
@@ -175,7 +188,10 @@ func clearFailedPRs(repo, statePath string, pickedPRs []plan.PR) error {
 			return err
 		}
 	}
-	return nil
+	if planTextToRevise == string(planText) {
+		return nil
+	}
+	return os.WriteFile(planPath, []byte(planTextToRevise), 0o644)
 }
 
 // appendEvent adds event to the run file; a failed write only prints to stderr, so the log never stops a run.

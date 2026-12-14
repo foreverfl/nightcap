@@ -31,3 +31,20 @@ func TestCheckOffMarksOnlyTheLineWithThatTitle(t *testing.T) {
 		t.Fatalf("ok = %v, got:\n%s", ok, checked)
 	}
 }
+
+func TestUncheckTurnsTheLineBackWithoutItsHashes(t *testing.T) {
+	planText := strings.Join([]string{
+		"- [x] [app/back] add the list endpoint (abc1234 · def5678)",
+		"  - DONE  go test ./internal/feed passes",
+	}, "\n")
+
+	unchecked, ok := Uncheck(planText, "add the list endpoint")
+
+	want := strings.Join([]string{
+		"- [ ] [app/back] add the list endpoint",
+		"  - DONE  go test ./internal/feed passes",
+	}, "\n")
+	if !ok || unchecked != want {
+		t.Fatalf("ok = %v, got:\n%s", ok, unchecked)
+	}
+}
