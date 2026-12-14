@@ -434,8 +434,8 @@ func TestRunRunsEveryOpenCommitOfThePR(t *testing.T) {
 		t.Fatal(err)
 	}
 	creates, edits := strings.Count(string(calls), "pr create "), strings.Count(string(calls), "pr edit feat/first --body-file")
-	if creates != 1 || edits != 1 {
-		t.Fatalf("the second commit should edit the PR, not open another: %d create, %d edit\n%s", creates, edits, calls)
+	if creates != 1 || edits != 0 {
+		t.Fatalf("the PR should open once, after both commits: %d create, %d edit\n%s", creates, edits, calls)
 	}
 }
 
