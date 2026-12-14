@@ -67,10 +67,17 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 	if err != nil {
 		return err
 	}
+	var pickedPRs []plan.PR // the PRs tonight took, top to bottom
+	statePath := ""
+	// registered first so it runs last: after the summary below has read the state
 	defer func() {
 		// only printed, so it never hides the error the run ended with
 		if err := git.RestoreBranch(meta.Repo, startBranch); err != nil {
 			fmt.Fprintln(os.Stderr, "restore:", err)
+			return
+		}
+		if err := clearFailedPRs(meta.Repo, statePath, pickedPRs); err != nil {
+			fmt.Fprintln(os.Stderr, "clear:", err)
 		}
 	}()
 	configPath, err := path.ConfigFile()
@@ -104,11 +111,10 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 	if err != nil {
 		return err
 	}
-	statePath := filepath.Join(dataDir, "state.json")
+	statePath = filepath.Join(dataDir, "state.json")
 	if err := git.CopyIgnoredFiles(meta.Repo, filepath.Join(dataDir, "ignored")); err != nil {
 		return err
 	}
-	var pickedPRs []plan.PR // the PRs tonight took, top to bottom
 	// one folder per run, named by its start: ~/.local/share/nightcap/blog-v2/runs/261108/225500/events.jsonl
 	runPath := filepath.Join(dataDir, "runs", started.Format("060102"), started.Format("150405"), "events.jsonl")
 	if err := os.MkdirAll(filepath.Dir(runPath), 0o755); err != nil {
@@ -146,6 +152,30 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 			return err
 		}
 	}
+}
+
+// clearFailedPRs deletes the local branch and the state of each of pickedPRs that has a red or blocked commit,
+// so the next morning starts from the repo's own branch; the repo must already be off those branches.
+func clearFailedPRs(repo, statePath string, pickedPRs []plan.PR) error {
+	if len(pickedPRs) == 0 {
+		return nil // the run ended before it took a PR, maybe before statePath was set
+	}
+	saved, err := state.Load(statePath)
+	if err != nil {
+		return err
+	}
+	for _, pickedPR := range pickedPRs {
+		if !saved.PRs[pickedPR.Slug].HasFailed() {
+			continue
+		}
+		if err := git.DeleteBranch(repo, pickedPR.Type+"/"+pickedPR.Slug); err != nil {
+			return err
+		}
+		if err := state.DeletePR(statePath, pickedPR.Slug); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // appendEvent adds event to the run file; a failed write only prints to stderr, so the log never stops a run.

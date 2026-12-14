@@ -242,6 +242,9 @@ func TestRunTakesAPRThatEndedBlockedAgain(t *testing.T) {
 	if err := Run(context.Background(), []string{"commit-bot.md"}, "dev", &firstStdout); err != nil {
 		t.Fatalf("first run: %v", err)
 	}
+	if output, err := exec.Command("git", "-C", repo, "branch", "--list", "feat/first").Output(); err != nil || len(output) != 0 {
+		t.Fatalf("the blocked PR's branch should be gone after the night, got %q (%v)", output, err)
+	}
 	if err := Run(context.Background(), []string{"commit-bot.md"}, "dev", &secondStdout); err != nil {
 		t.Fatalf("second run: %v", err)
 	}
@@ -307,12 +310,13 @@ func TestRunStartsAClosedPRFromAFreshBranch(t *testing.T) {
 	if err := Run(context.Background(), []string{"commit-bot.md"}, "dev", &stdout); err != nil {
 		t.Fatal(err)
 	}
-	output, err := exec.Command("git", "-C", repo, "log", "--oneline", "main..feat/first").Output()
+	// the red night ends by deleting feat/first, so ask every branch rather than feat/first alone
+	output, err := exec.Command("git", "-C", repo, "log", "--oneline", "--branches", "--grep=last night").Output()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(output) != 0 {
-		t.Fatalf("the closed PR's commit should be gone from feat/first, got %q", output)
+		t.Fatalf("the closed PR's commit should be on no branch, got %q", output)
 	}
 }
 
