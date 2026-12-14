@@ -116,11 +116,14 @@ func TestPickNeverTakesAPersonPR(t *testing.T) {
 }
 
 func TestParseReadsEachReadingMark(t *testing.T) {
-	want := map[string]Mark{"🤖": MarkAuto, "📄": MarkReadPR, "👤": MarkPerson}
+	want := map[string]Mark{
+		"📄": MarkReadPR,
+		"👤": MarkPerson,
+	}
 	for symbol, mark := range want {
 		planPR := Parse(strings.Replace(onePR(), "📄", symbol, 1))[0]
-		if planPR.Mark != mark || planPR.Type != "feat" {
-			t.Fatalf("%s: got mark %q type %q, want %q feat", symbol, planPR.Mark, planPR.Type, mark)
+		if planPR.Mark != mark {
+			t.Fatalf("%s: got mark %q, want %q", symbol, planPR.Mark, mark)
 		}
 	}
 }

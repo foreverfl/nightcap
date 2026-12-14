@@ -42,7 +42,6 @@ Notes can be listed and added over HTTP, so the web page has something to call.
 
 - A PR is the line `## mark type: title (slug)`. A `###` line is read the same way, but `##` is the convention.
 - The mark says how much a person reads before merging, and the PR label follows it as written:
-  - `🤖`: `nightcap:auto`. GitHub auto-merge is turned on, so the PR merges once the required checks pass. For PRs that only add contract and test files
   - `📄`: `nightcap:read-pr`. The body and the risk list are enough
   - `👤`: a person does this PR by hand. nightcap never picks it
 - What nightcap notices at night (outside WHERE, a migration) goes into the risk list, never into the label.

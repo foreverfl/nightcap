@@ -13,7 +13,10 @@ var prTypes = []string{"feat", "fix", "test", "docs", "refactor", "chore"}
 var Areas = []string{"front", "back", "cli", "sql", "infra", "config", "docs", "test", "none"}
 
 // marks maps each reading mark written before a PR's type to its Mark.
-var marks = map[string]Mark{"🤖": MarkAuto, "📄": MarkReadPR, "👤": MarkPerson}
+var marks = map[string]Mark{
+	"📄": MarkReadPR,
+	"👤": MarkPerson,
+}
 
 // Parse returns every "## type: title (slug)" PR in a plan file with its open commits, in file order.
 // A "##" line without a known type or a slug is skipped together with the commits under it.

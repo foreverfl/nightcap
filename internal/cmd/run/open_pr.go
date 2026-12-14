@@ -127,7 +127,7 @@ func appToken(ctx context.Context, loaded config.Config, repoDir string) (string
 	return token, nil
 }
 
-// labelWhenFinished adds, once every commit is done, the label the PR's mark names, and turns on auto-merge for 🤖.
+// labelWhenFinished adds nightcap:read-pr once every commit is done.
 func labelWhenFinished(ctx context.Context, stdout io.Writer, statePath, repoDir string, planPR plan.PR, loaded config.Config) error {
 	saved, err := state.Load(statePath)
 	if err != nil {
@@ -139,20 +139,13 @@ func labelWhenFinished(ctx context.Context, stdout io.Writer, statePath, repoDir
 		}
 	}
 	branch := planPR.Type + "/" + planPR.Slug
-	label := pr.ReadingLabel(planPR.Mark)
 	appToken, err := appToken(ctx, loaded, repoDir)
 	if err != nil {
 		return err
 	}
-	if err := pr.AddLabel(repoDir, appToken, branch, label); err != nil {
+	if err := pr.AddLabel(repoDir, appToken, branch); err != nil {
 		return err
 	}
-	indent.Fprintf(stdout, 1, "label: %s\n", label)
-	if planPR.Mark == plan.MarkAuto {
-		if err := pr.EnableAutoMerge(repoDir, appToken, branch, loaded.MergeMethod); err != nil {
-			return err
-		}
-		indent.Fprintf(stdout, 1, "auto-merge: %s\n", branch)
-	}
+	indent.Fprintf(stdout, 1, "label: %s\n", pr.ReadPRLabel)
 	return nil
 }

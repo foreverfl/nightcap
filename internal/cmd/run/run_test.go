@@ -113,13 +113,13 @@ func TestPRSummaryCountsGreenCommitsAndTakesThePRLink(t *testing.T) {
 	if err := state.SavePRStatus(statePath, "feed-hurl", "https://github.com/foreverfl/blog-v2/pull/41", "OPEN"); err != nil {
 		t.Fatal(err)
 	}
-	planPR := plan.PR{Mark: plan.MarkAuto, Type: "test", Title: "피드 hurl 파일", Slug: "feed-hurl",
+	planPR := plan.PR{Mark: plan.MarkReadPR, Type: "test", Title: "피드 hurl 파일", Slug: "feed-hurl",
 		Commits: []plan.Commit{{Title: "list feeds"}, {Title: "add a feed"}, {Title: "delete a feed"}}}
 	got, err := prSummary(statePath, planPR)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := notify.PR{Mark: plan.MarkAuto, Title: "test: 피드 hurl 파일 (feed-hurl)", Done: 1, Total: 3, URL: "https://github.com/foreverfl/blog-v2/pull/41"}
+	want := notify.PR{Mark: plan.MarkReadPR, Title: "test: 피드 hurl 파일 (feed-hurl)", Done: 1, Total: 3, URL: "https://github.com/foreverfl/blog-v2/pull/41"}
 	if got != want {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}

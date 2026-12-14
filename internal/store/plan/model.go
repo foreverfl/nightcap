@@ -5,12 +5,11 @@ type Mark string
 
 const (
 	MarkNone   Mark = ""        // no mark yet, so a night run skips the PR and lint reports it
-	MarkAuto   Mark = "auto"    // 🤖 merged without a person
 	MarkReadPR Mark = "read-pr" // 📄 merged after reading the PR
 	MarkPerson Mark = "person"  // 👤 a person does this PR by hand
 )
 
-// Emoji returns the mark as a plan writes it, such as "🤖"; MarkNone returns "".
+// Emoji returns the mark as a plan writes it, such as "📄"; MarkNone returns "".
 func (mark Mark) Emoji() string {
 	for emoji, known := range marks {
 		if known == mark {
