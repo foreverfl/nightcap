@@ -124,3 +124,46 @@ func TestPRSummaryCountsGreenCommitsAndTakesThePRLink(t *testing.T) {
 		t.Fatalf("got %+v, want %+v", got, want)
 	}
 }
+
+func TestClearPRsCutOffMidwayStartsAPRStoppedByTheUsageLimitOver(t *testing.T) {
+	repo := t.TempDir()
+	for _, args := range [][]string{
+		{"init", "-q", "-b", "main", repo},
+		{"-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "init"},
+		{"-C", repo, "branch", "feat/first"},
+	} {
+		if output, err := exec.Command("git", args...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, output)
+		}
+	}
+	statePath := filepath.Join(t.TempDir(), "state.json")
+	if err := state.SaveCommit(statePath, "first", "add it", state.Commit{Result: "green"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := state.SaveCommit(statePath, "first", "show it", state.Commit{Result: "stopped"}); err != nil {
+		t.Fatal(err)
+	}
+	planPath := filepath.Join(t.TempDir(), "commit-bot.md")
+	planText := strings.Join([]string{
+		"## 📄 feat: first (first)",
+		"",
+		"- [x] add it (abc1234)",
+		"- [ ] show it",
+	}, "\n") + "\n"
+	if err := os.WriteFile(planPath, []byte(planText), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	pickedPRs := []plan.PR{{Type: "feat", Slug: "first"}}
+	if err := clearPRsCutOffMidway(repo, statePath, planPath, pickedPRs); err != nil {
+		t.Fatal(err)
+	}
+	if output, _ := exec.Command("git", "-C", repo, "branch", "--list", "feat/first").Output(); len(output) != 0 {
+		t.Fatalf("feat/first should be gone, got %q", output)
+	}
+	if saved, _ := state.Load(statePath); len(saved.PRs) != 0 {
+		t.Fatalf("the state should have no PR left, got %+v", saved.PRs)
+	}
+	if revised, _ := os.ReadFile(planPath); !strings.Contains(string(revised), "- [ ] add it\n") {
+		t.Fatalf("add it should be unchecked, got:\n%s", revised)
+	}
+}

@@ -79,7 +79,7 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 			fmt.Fprintln(os.Stderr, "restore:", err)
 			return
 		}
-		if err := clearFailedPRs(meta.Repo, statePath, planPath, pickedPRs); err != nil {
+		if err := clearPRsCutOffMidway(meta.Repo, statePath, planPath, pickedPRs); err != nil {
 			fmt.Fprintln(os.Stderr, "clear:", err)
 		}
 	}()
@@ -157,9 +157,9 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 	}
 }
 
-// clearFailedPRs deletes the local branch and the state of each of pickedPRs that has a red or blocked commit, and turns its "- [x]" lines in the plan back into "- [ ]",
-// so the next morning starts from the repo's own branch; the repo must already be off those branches.
-func clearFailedPRs(repo, statePath, planPath string, pickedPRs []plan.PR) error {
+// clearPRsCutOffMidway deletes the local branch and the state of each of pickedPRs that has a red, blocked or stopped commit, and turns its "- [x]" lines in the plan back into "- [ ]",
+// so the next night builds that PR again from the base; the repo must already be off those branches.
+func clearPRsCutOffMidway(repo, statePath, planPath string, pickedPRs []plan.PR) error {
 	if len(pickedPRs) == 0 {
 		return nil // the run ended before it took a PR, maybe before statePath was set
 	}
@@ -175,7 +175,7 @@ func clearFailedPRs(repo, statePath, planPath string, pickedPRs []plan.PR) error
 	// stateJSON.PRs: {"api-client-ready": {"commits": {"add it": {"result": "green"}, "show it": {"result": "blocked"}}}}
 	for _, pickedPR := range pickedPRs {
 		savedPR := stateJSON.PRs[pickedPR.Slug]
-		if !savedPR.HasFailed() {
+		if !savedPR.IsCutOffMidway() {
 			continue
 		}
 		// savedPR.Commits: {"add it": {"result": "green"}, "show it": {"result": "blocked"}}
