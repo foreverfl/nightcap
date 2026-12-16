@@ -7,6 +7,7 @@ nightcap은 `nightcap run`에 준 마크다운 파일 하나를 읽는다. 전�
 ```yaml
 ---
 repo: ~/workspace/apps-web/notes
+base: main
 test:
   back: go vet ./... && go test ./...
   front: cd web && npm test && npx playwright test
@@ -19,6 +20,7 @@ dependencies: [go.mod, go.sum]
 
 - 키 넷은 모두 있어야 한다. 비워 둘 목록은 `[]`로 쓴다.
 - `repo`: 밤에 작업할 레포.
+- `base`(없어도 됨): PR이 들어갈 브랜치. 안 적으면 `main`. 밤은 먼저 `git fetch origin`을 하고 새 브랜치를 `origin/<base>`에서 딴다. 그래서 로컬 브랜치를 당기지 않았어도 GitHub에서 머지된 PR이 들어 있다. 위의 열린 PR에 쌓는 PR은 그 PR의 브랜치에서 딴다.
 - `test`: 커밋마다 통과해야 하는 명령. 레포 폴더에서 돈다.
   - 한 줄(`test: make check`)이면 모든 커밋에 그 명령이 돈다.
   - 영역마다 줄을 나누면 그 영역 태그가 붙은 커밋에 그 줄이 돈다. 영역에 줄이 없는 커밋은 건너뛰고, 실행 화면에 `skip  <제목>: no test command for area <영역>`이 찍힌다.

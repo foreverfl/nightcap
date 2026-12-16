@@ -7,6 +7,7 @@ nightcap reads the one markdown file you pass to `nightcap run`. See `examples/p
 ```yaml
 ---
 repo: ~/workspace/apps-web/notes
+base: main
 test:
   back: go vet ./... && go test ./...
   front: cd web && npm test && npx playwright test
@@ -19,6 +20,7 @@ dependencies: [go.mod, go.sum]
 
 - All four keys are required; write `[]` for a list you want empty.
 - `repo`: the repo the night works in.
+- `base` (optional): the branch the PRs go into, `main` when left out. The night runs `git fetch origin` first and cuts each new branch from `origin/<base>`, so PRs merged on GitHub are in it even when the local branch was not pulled. A PR stacked on an open PR above it starts from that PR's branch instead.
 - `test`: the command every commit must pass, run in the repo folder.
   - One line (`test: make check`) runs for every commit.
   - Lines per area run for the commits tagged with that area. A commit whose area has no line is skipped and the run prints `skip  <title>: no test command for area <area>`.

@@ -1,5 +1,6 @@
 ---
 repo: ~/workspace/apps-web/notes
+base: main
 test: make check
 ready: curl -sf -o /dev/null http://localhost:3000
 protected: ["*.hurl", "*_test.go", "Makefile"]
