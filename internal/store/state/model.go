@@ -36,10 +36,11 @@ func (savedPR PR) IsDone(checkedTitles []string) bool {
 	return true
 }
 
-// HasFailed reports whether one of the PR's commits ended red or blocked, the results after which the PR's branch is thrown away.
-func (savedPR PR) HasFailed() bool {
+// IsCutOffMidway reports whether one of the PR's commits ended red, blocked or stopped, so the PR never reached its end
+// and its branch is thrown away.
+func (savedPR PR) IsCutOffMidway() bool {
 	for _, commit := range savedPR.Commits {
-		if commit.Result == "red" || commit.Result == "blocked" {
+		if commit.Result == "red" || commit.Result == "blocked" || commit.Result == "stopped" {
 			return true
 		}
 	}

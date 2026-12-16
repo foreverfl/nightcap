@@ -9,3 +9,13 @@ func TestIsAcceptedTakesGreenAndReadCodeOnly(t *testing.T) {
 		}
 	}
 }
+
+func TestIsCutOffMidwayTakesACommitStoppedByTheUsageLimit(t *testing.T) {
+	savedPR := PR{Commits: map[string]Commit{
+		"add it":  {Result: "green"},
+		"show it": {Result: "stopped"},
+	}}
+	if !savedPR.IsCutOffMidway() {
+		t.Fatal("a PR with a stopped commit should count as cut off midway")
+	}
+}
