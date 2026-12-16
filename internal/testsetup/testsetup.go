@@ -26,6 +26,7 @@ func SetUpRepoWithOneCommitPlan(t *testing.T) string {
 		{"-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "init"},
 		{"init", "-q", "--bare", origin},
 		{"-C", repo, "remote", "add", "origin", origin},
+		{"-C", repo, "push", "-q", "origin", "main"},
 	} {
 		if output, err := exec.Command("git", args...).CombinedOutput(); err != nil {
 			t.Fatalf("git %v: %v\n%s", args, err, output)

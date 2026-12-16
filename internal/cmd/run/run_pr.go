@@ -82,8 +82,13 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 	}
 	picked = &planPR
 	base := baseFor[planPR.Slug]
+	branchFrom := base
+	if base == nightRun.frontmatter.Base {
+		// origin/main, not main: the local main may not be pulled since PRs were merged on GitHub
+		branchFrom = "origin/" + base
+	}
 	branch := planPR.Type + "/" + planPR.Slug
-	if err := git.SwitchBranch(nightRun.frontmatter.Repo, base, branch); err != nil {
+	if err := git.SwitchBranch(nightRun.frontmatter.Repo, branchFrom, branch); err != nil {
 		return picked, false, err
 	}
 	repoDir := nightRun.frontmatter.Repo
@@ -120,7 +125,7 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 			indent.Fprintf(stdout, 1, "stop: %s\n", reason)
 			return picked, false, state.SaveCommit(nightRun.statePath, planPR.Slug, commit.Title, state.Commit{Result: "stopped", Reason: reason})
 		}
-		if err := runCommit(ctx, stdout, nightRun, repoDir, base, planPR.Slug, index+1, commit); err != nil {
+		if err := runCommit(ctx, stdout, nightRun, repoDir, branchFrom, planPR.Slug, index+1, commit); err != nil {
 			return picked, false, err
 		}
 		accepted, err := state.IsAccepted(nightRun.statePath, planPR.Slug, commit.Title)
@@ -135,7 +140,7 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 	if lastAcceptedTitle == "" {
 		return picked, true, nil // every commit was skipped: the branch has no commit to open a PR with
 	}
-	if err := openPR(ctx, stdout, nightRun, repoDir, base, stackBelow[planPR.Slug], planPR, lastAcceptedTitle, hasPR[planPR.Slug]); err != nil {
+	if err := openPR(ctx, stdout, nightRun, repoDir, branchFrom, base, stackBelow[planPR.Slug], planPR, lastAcceptedTitle, hasPR[planPR.Slug]); err != nil {
 		return picked, false, err
 	}
 	if err := labelWhenFinished(ctx, stdout, nightRun.statePath, repoDir, planPR, nightRun.loaded); err != nil {

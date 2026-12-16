@@ -60,6 +60,9 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 	if isDirty {
 		return fmt.Errorf("run: %s has uncommitted changes", meta.Repo)
 	}
+	if err := git.Fetch(meta.Repo); err != nil {
+		return fmt.Errorf("run: git fetch origin: %w", err)
+	}
 	if err := checkReady(ctx, meta.Repo, meta, string(planText)); err != nil {
 		return err
 	}
