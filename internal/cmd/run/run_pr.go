@@ -31,7 +31,7 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 	var openStack []string              // the open PRs right above in the plan, unbroken, bottom first
 	for _, planPR := range plan.Parse(planText) {
 		setHasTestFromFrontmatter(planPR, nightRun.frontmatter.Test)
-		baseFor[planPR.Slug] = "main"
+		baseFor[planPR.Slug] = nightRun.frontmatter.Base
 		if previousOpenBranch != "" {
 			baseFor[planPR.Slug] = previousOpenBranch
 		}

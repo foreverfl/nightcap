@@ -27,6 +27,7 @@ func TestParseMetaReadsTheFrontmatter(t *testing.T) {
 	meta, err := ParseMeta(withFrontmatter)
 	want := Meta{
 		Repo:         filepath.Join(home, "workspace/apps-web/blog-v2"),
+		Base:         "main",
 		Test:         TestCommands{All: "make check"},
 		Protected:    []string{"*.tsp", "*_test.go"},
 		Dependencies: []string{"go.mod", "go.sum"},
@@ -36,6 +37,17 @@ func TestParseMetaReadsTheFrontmatter(t *testing.T) {
 	}
 	if planPRs := Parse(withFrontmatter); len(planPRs) != 1 || planPRs[0].Slug != "feed" {
 		t.Fatalf("the frontmatter should leave the PRs as they were, got %+v", planPRs)
+	}
+}
+
+func TestParseMetaReadsTheBaseBranch(t *testing.T) {
+	frontmatter := strings.Join([]string{
+		"---",
+		"base: staging",
+		"---",
+	}, "\n") + "\n"
+	if meta, err := ParseMeta(frontmatter); err != nil || meta.Base != "staging" {
+		t.Fatalf("got %q, %v; want staging", meta.Base, err)
 	}
 }
 

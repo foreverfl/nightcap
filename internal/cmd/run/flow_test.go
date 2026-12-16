@@ -387,6 +387,43 @@ func TestRunStartsOnThePreviousPRsOpenBranch(t *testing.T) {
 	}
 }
 
+func TestRunOpensTheBottomPRIntoTheFrontmattersBase(t *testing.T) {
+	repo := testsetup.SetUpRepoWithOneCommitPlan(t)
+	testsetup.UseFakeClaude(t)
+	planText := []byte(strings.Join([]string{
+		"---",
+		"repo: " + repo,
+		"base: staging",
+		"test: true",
+		"protected: []",
+		"dependencies: []",
+		"---",
+		"",
+		"## 📄 feat: first (first)",
+		"",
+		"- [ ] add it",
+	}, "\n") + "\n")
+	if err := os.WriteFile("commit-bot.md", planText, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if output, err := exec.Command("git", "-C", repo, "branch", "staging").CombinedOutput(); err != nil {
+		t.Fatalf("git branch: %v\n%s", err, output)
+	}
+	ghCallsPath := testsetup.UseFakeGh(t, map[string]string{})
+	var stdout bytes.Buffer
+	if err := Run(context.Background(), []string{"commit-bot.md"}, "dev", &stdout); err != nil {
+		t.Fatal(err)
+	}
+	ghCalls, err := os.ReadFile(ghCallsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	createIndex := strings.Index(string(ghCalls), "pr create ")
+	if createIndex < 0 || !strings.HasPrefix(string(ghCalls[createIndex:]), "pr create --base staging ") {
+		t.Fatalf("the PR should be opened onto staging, got gh calls:\n%s", ghCalls)
+	}
+}
+
 func TestRunResumesTheSessionOnTheSecondRound(t *testing.T) {
 	repo := testsetup.SetUpRepoWithOneCommitPlan(t)
 	// the fake prints its arguments to stderr, which lands in the round log, and answers with one session_id
