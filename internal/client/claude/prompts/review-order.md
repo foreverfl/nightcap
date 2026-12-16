@@ -19,7 +19,10 @@ Always write the answer in English, even when the diff's comments or strings are
 - A function the line above calls is indented two spaces. The next thing the same function does stays at the same depth. A return to the caller moves two spaces back.
 - Every step is `path function: what it does`. Never write a step with only a function or only a path.
 - Flows that start at different moments get separate blocks.
-- Under the blocks, a `### Why` list, one line each, only for what no Shape shows: a reason the diff cannot show, the fallback on failure, a rename, test setup.
+- Under the blocks, a `### Also changed` list, one line each, only for what a person using the product now meets differently when something fails: a message, a status code, a field that is gone or new.
+  - Write it as they meet it on a screen or in a command's output. Never name a function, a file or a type.
+  - Leave out what happens when things succeed: the PR body already says it above.
+  - With nothing to list, leave out the heading too.
 - Never write a list of commit hashes.
 
 Example:
@@ -51,7 +54,7 @@ nightcap run
   → internal/cmd/run/run.go Run: skips the PR when the state is MERGED
 ```
 
-### Why
-- renames every `dir` to `worktreeDir`; behaviour does not change
+### Also changed
+- when GitHub cannot be reached, `nightcap run` now ends with `gh pr view: exit status 1` before it touches a branch
 
 diff:
