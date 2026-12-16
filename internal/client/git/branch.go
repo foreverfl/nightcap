@@ -39,6 +39,12 @@ func RestoreBranch(repo, branch string) error {
 	return nil
 }
 
+// Fetch updates repo's origin/* branches from origin, leaving the local branches as they are.
+func Fetch(repo string) error {
+	_, err := runGit(repo, "fetch", "-q", "origin")
+	return err
+}
+
 // SwitchBranch checks branch out in repo's own folder, creating it from base when it does not exist yet.
 func SwitchBranch(repo, base, branch string) error {
 	args := []string{"switch", "-q", branch}

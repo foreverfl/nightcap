@@ -29,6 +29,9 @@ func ParseMeta(text string) (Meta, error) {
 			meta.Repo = filepath.Join(home, repo)
 		}
 	}
+	if meta.Base == "" {
+		meta.Base = "main"
+	}
 	return meta, nil
 }
 

@@ -19,8 +19,9 @@ import (
 	"nightcap/internal/ui/indent"
 )
 
-// openPR pushes planPR's branch and opens its PR, or rewrites the body when hasPR. The caller has checked that commitTitle was accepted.
-func openPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, repoDir, base string, stackBelow []string, planPR plan.PR, commitTitle string, hasPR bool) error {
+// openPR pushes planPR's branch and opens its PR into base, or rewrites the body when hasPR. The caller has checked that commitTitle was accepted.
+// branchFrom is where the branch was cut, "origin/main" or the open PR's branch below, and the changes are counted from it.
+func openPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, repoDir, branchFrom, base string, stackBelow []string, planPR plan.PR, commitTitle string, hasPR bool) error {
 	saved, err := state.Load(nightRun.statePath)
 	if err != nil {
 		return err
@@ -29,17 +30,17 @@ func openPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, re
 	if err := git.Push(repoDir, branch); err != nil {
 		return err
 	}
-	changes, err := git.ChangedFiles(repoDir, base)
+	changes, err := git.ChangedFiles(repoDir, branchFrom)
 	if err != nil {
 		return err
 	}
-	addedLines, err := git.AddedLines(repoDir, base)
+	addedLines, err := git.AddedLines(repoDir, branchFrom)
 	if err != nil {
 		return err
 	}
 	input := pr.BodyInputFrom(planPR, saved.PRs[planPR.Slug], commitTitle)
 	input.Risks = pr.RiskLines(changes, addedLines)
-	diff, err := git.Diff(repoDir, base)
+	diff, err := git.Diff(repoDir, branchFrom)
 	if err != nil {
 		return err
 	}

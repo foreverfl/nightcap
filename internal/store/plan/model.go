@@ -57,6 +57,7 @@ type Commit struct {
 // Meta is the plan file's frontmatter: which repo the plan runs in and how its commits are tested.
 type Meta struct {
 	Repo           string       `yaml:"repo"`            // a leading "~/" is expanded to the home folder
+	Base           string       `yaml:"base"`            // branch the bottom PR goes into, such as staging; "main" when left out
 	Test           TestCommands `yaml:"test"`            // shell command that proves a commit, such as make check
 	Ready          TestCommands `yaml:"ready"`           // shell command that must pass before the run starts, such as a curl to the dev server
 	Protected      []string     `yaml:"protected"`       // contract file globs the agent may add but not edit or delete

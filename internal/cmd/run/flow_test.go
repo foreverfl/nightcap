@@ -387,6 +387,70 @@ func TestRunStartsOnThePreviousPRsOpenBranch(t *testing.T) {
 	}
 }
 
+func TestRunOpensTheBottomPRIntoTheFrontmattersBase(t *testing.T) {
+	repo := testsetup.SetUpRepoWithOneCommitPlan(t)
+	testsetup.UseFakeClaude(t)
+	planText := []byte(strings.Join([]string{
+		"---",
+		"repo: " + repo,
+		"base: staging",
+		"test: true",
+		"protected: []",
+		"dependencies: []",
+		"---",
+		"",
+		"## 📄 feat: first (first)",
+		"",
+		"- [ ] add it",
+	}, "\n") + "\n")
+	if err := os.WriteFile("commit-bot.md", planText, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if output, err := exec.Command("git", "-C", repo, "push", "-q", "origin", "main:staging").CombinedOutput(); err != nil {
+		t.Fatalf("git push: %v\n%s", err, output)
+	}
+	ghCallsPath := testsetup.UseFakeGh(t, map[string]string{})
+	var stdout bytes.Buffer
+	if err := Run(context.Background(), []string{"commit-bot.md"}, "dev", &stdout); err != nil {
+		t.Fatal(err)
+	}
+	ghCalls, err := os.ReadFile(ghCallsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	createIndex := strings.Index(string(ghCalls), "pr create ")
+	if createIndex < 0 || !strings.HasPrefix(string(ghCalls[createIndex:]), "pr create --base staging ") {
+		t.Fatalf("the PR should be opened onto staging, got gh calls:\n%s", ghCalls)
+	}
+}
+
+func TestRunCutsTheBranchFromOriginsMainAndLeavesLocalMainAlone(t *testing.T) {
+	repo := testsetup.SetUpRepoWithOneCommitPlan(t)
+	testsetup.UseFakeClaude(t)
+	// origin's main moves one commit ahead, as when a PR is merged on GitHub and main is not pulled
+	for _, args := range [][]string{
+		{"-C", repo, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "merged on GitHub"},
+		{"-C", repo, "push", "-q", "origin", "main"},
+		{"-C", repo, "reset", "-q", "--hard", "HEAD~1"},
+	} {
+		if output, err := exec.Command("git", args...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, output)
+		}
+	}
+	localMainBefore, _ := exec.Command("git", "-C", repo, "rev-parse", "main").Output()
+	var stdout bytes.Buffer
+	if err := Run(context.Background(), []string{"commit-bot.md"}, "dev", &stdout); err != nil {
+		t.Fatal(err)
+	}
+	subjects, _ := exec.Command("git", "-C", repo, "log", "--format=%s", "feat/first").Output()
+	if !strings.Contains(string(subjects), "merged on GitHub") {
+		t.Fatalf("feat/first should stand on origin's main, got log:\n%s", subjects)
+	}
+	if localMainAfter, _ := exec.Command("git", "-C", repo, "rev-parse", "main").Output(); string(localMainAfter) != string(localMainBefore) {
+		t.Fatalf("local main moved: %s → %s", localMainBefore, localMainAfter)
+	}
+}
+
 func TestRunResumesTheSessionOnTheSecondRound(t *testing.T) {
 	repo := testsetup.SetUpRepoWithOneCommitPlan(t)
 	// the fake prints its arguments to stderr, which lands in the round log, and answers with one session_id
