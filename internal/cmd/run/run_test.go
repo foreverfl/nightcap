@@ -1,6 +1,7 @@
 package run
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"os"
@@ -138,6 +139,45 @@ func TestRunGoesOnToTheNextPlanFileWhenACommitGoesRed(t *testing.T) {
 	}
 	if !strings.Contains(string(secondPlan), "- [x] show it") {
 		t.Fatalf("the second plan file should run and check off its commit:\n%s", secondPlan)
+	}
+}
+
+func TestRunDoesNotStartTheNextPlanFileAfterTheUsageLimit(t *testing.T) {
+	repo := testsetup.SetUpRepoWithOneCommitPlan(t)
+	testsetup.WritePlanAndConfig(t, repo, "true", "limit_session: 80\n")
+	// the fake answers /usage with session 90%, over limit_session, and every other call with a result
+	fakeClaude := filepath.Join(t.TempDir(), "claude")
+	script := strings.Join([]string{
+		"#!/bin/sh",
+		`if [ "$2" = "/usage" ]; then`,
+		`  echo '{"usage_report":{"rate_limits":{"limits":[{"kind":"session","percent":90,"resets_at":"2099-01-01T04:30:00+09:00"},{"kind":"weekly_all","percent":10}]}}}'`,
+		"  exit 0",
+		"fi",
+		`echo '{"type":"result","result":"ok"}'`,
+	}, "\n") + "\n"
+	if err := os.WriteFile(fakeClaude, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("NIGHTCAP_CLAUDE", fakeClaude)
+	secondPlanText := strings.Join([]string{
+		"---",
+		"repo: " + repo,
+		"test: \"true\"",
+		"protected: []",
+		"dependencies: []",
+		"---",
+	}, "\n") + "\n"
+	if err := os.WriteFile("second.md", []byte(secondPlanText), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var stdout bytes.Buffer
+	if err := Run(context.Background(), []string{"commit-bot.md", "second.md"}, "dev", &stdout); err != nil {
+		t.Fatal(err)
+	}
+
+	if strings.Contains(stdout.String(), "second.md") {
+		t.Fatalf("the run should end after the usage limit stopped commit-bot.md, got %q", stdout.String())
 	}
 }
 
