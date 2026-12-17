@@ -12,17 +12,33 @@ import (
 	"nightcap/internal/store/plan"
 )
 
-// Run prints what in the plan file args[0] a night run cannot use, as lintOnePlanFile finds it.
-// It fails when it finds any of those or cannot read the file.
+// Run prints what in each plan file of args a night run cannot use, as lintOnePlanFile finds it,
+// then every file that two of them name on WHERE. It fails when it finds any of those or cannot read a file.
 func Run(args []string, stdout io.Writer) error {
 	if len(args) == 0 {
 		return errors.New("lint: name a plan file")
 	}
-	hasProblem, err := lintOnePlanFile(args[0], stdout)
-	if err != nil {
-		return err
+	hasAnyProblem := false
+	var planFiles []verdict.PlanFile
+	for _, planPath := range args {
+		hasProblem, err := lintOnePlanFile(planPath, stdout)
+		if err != nil {
+			return err
+		}
+		if hasProblem {
+			hasAnyProblem = true
+		}
+		planText, err := os.ReadFile(planPath)
+		if err != nil {
+			return err
+		}
+		planFiles = append(planFiles, verdict.PlanFile{Path: planPath, Text: string(planText)})
 	}
-	if hasProblem {
+	for _, sharedChange := range verdict.FindSharedChanges(planFiles) {
+		fmt.Fprintf(stdout, "both change %s: %s\n", sharedChange.ChangedFile, strings.Join(sharedChange.PlanFiles, ", "))
+		hasAnyProblem = true
+	}
+	if hasAnyProblem {
 		return errors.New("lint: the plan has problems")
 	}
 	return nil
