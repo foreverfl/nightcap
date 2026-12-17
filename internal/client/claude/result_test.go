@@ -57,3 +57,29 @@ func TestParseResultKeepsTheSessionID(t *testing.T) {
 		t.Fatalf("SessionID = %q, want the session_id from the output", got)
 	}
 }
+
+// oneResultWithUsage is oneResult with the turn and token counts a real night round reports.
+func oneResultWithUsage() map[string]any {
+	output := oneResult()
+	output["num_turns"] = 11
+	output["total_cost_usd"] = 0.6
+	output["usage"] = map[string]any{
+		"input_tokens":                24,
+		"cache_creation_input_tokens": 50526,
+		"cache_read_input_tokens":     533232,
+		"output_tokens":               4250,
+	}
+	return output
+}
+
+func TestParseResultReadsTheTurns(t *testing.T) {
+	if got := parse(t, oneResultWithUsage()).Turns; got != 11 {
+		t.Fatalf("Turns = %d, want 11", got)
+	}
+}
+
+func TestParseResultReadsTheCacheWrite(t *testing.T) {
+	if got := parse(t, oneResultWithUsage()).CacheWrite; got != 50526 {
+		t.Fatalf("CacheWrite = %d, want 50526", got)
+	}
+}

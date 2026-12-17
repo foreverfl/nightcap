@@ -50,8 +50,20 @@ func runCommit(ctx context.Context, stdout io.Writer, nightRun nightRunSettings,
 		if result.SessionID != "" {
 			sessionID = result.SessionID
 		}
-		appendEvent(nightRun.runPath, events.Event{Kind: "round", At: time.Now(), PR: slug, Commit: commit.Title,
-			Round: round, Seconds: int(time.Since(roundStarted).Seconds()), SessionID: result.SessionID})
+		appendEvent(nightRun.runPath, events.Event{
+			Kind:       "round",
+			At:         time.Now(),
+			PR:         slug,
+			Commit:     commit.Title,
+			Round:      round,
+			Seconds:    int(time.Since(roundStarted).Seconds()),
+			SessionID:  result.SessionID,
+			Turns:      result.Turns,
+			CacheWrite: result.CacheWrite,
+			CacheRead:  result.CacheRead,
+			Output:     result.Output,
+			CostUSD:    result.CostUSD,
+		})
 		indent.Fprintf(stdout, 1, "ran  %s: %s (log: %s)\n", commit.Title, result.Outcome, logPath)
 		if result.Outcome == claude.RateLimited {
 			usageJSON, _ := claude.Usage(ctx)
