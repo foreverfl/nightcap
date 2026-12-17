@@ -12,6 +12,11 @@ import (
 type Summary struct {
 	Repos      []string
 	Start, End time.Time
+	PlanFiles  []PlanFileSummary // one per plan file the run took, in the order given
+}
+
+// PlanFileSummary is what the run did with one plan file.
+type PlanFileSummary struct {
 	Usage      []UsageLine // empty when no commit ran or /usage could not be read
 	PRs        []PR        // one per plan PR the night worked on, in plan order
 	StopReason string      // why the run stopped early, such as "session 85% ≥ 80"; empty when it ran to the end
@@ -32,20 +37,22 @@ type UsageLine struct {
 	Start, End int
 }
 
-// Message builds the morning message: the header and usage lines, one line per PR, then why the run stopped early.
+// Message builds the morning message: the header, then for each plan file its usage lines, one line per PR and why it stopped early.
 func Message(summary Summary) string {
 	lines := []string{fmt.Sprintf("🌙 nightcap %s · %s → %s", strings.Join(summary.Repos, ", "), summary.Start.Format("15:04"), summary.End.Format("15:04"))}
-	for _, limit := range summary.Usage {
-		lines = append(lines, fmt.Sprintf("  %-7s %d%% → %d%%", limit.Name, limit.Start, limit.End))
-	}
-	if len(summary.PRs) > 0 {
-		lines = append(lines, "")
-	}
-	for _, pr := range summary.PRs {
-		lines = append(lines, prLine(pr))
-	}
-	if summary.StopReason != "" {
-		lines = append(lines, "", "stopped: "+summary.StopReason)
+	for _, planFileSummary := range summary.PlanFiles {
+		for _, limit := range planFileSummary.Usage {
+			lines = append(lines, fmt.Sprintf("  %-7s %d%% → %d%%", limit.Name, limit.Start, limit.End))
+		}
+		if len(planFileSummary.PRs) > 0 {
+			lines = append(lines, "")
+		}
+		for _, pr := range planFileSummary.PRs {
+			lines = append(lines, prLine(pr))
+		}
+		if planFileSummary.StopReason != "" {
+			lines = append(lines, "", "stopped: "+planFileSummary.StopReason)
+		}
 	}
 	return strings.Join(lines, "\n")
 }

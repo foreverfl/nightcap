@@ -17,26 +17,32 @@ import (
 
 // sendNightSummary sends the morning message; a failed send only prints to stderr, so it never changes the run's result.
 func sendNightSummary(ctx context.Context, loaded config.Config, repo, statePath string, pickedPRs []plan.PR, started time.Time, startUsage usage.Usage) {
-	summary := notify.Summary{Repos: []string{filepath.Base(repo)}, Start: started, End: time.Now()}
+	planFileSummary := notify.PlanFileSummary{}
 	for _, pickedPR := range pickedPRs {
 		prResult, err := prSummary(statePath, pickedPR)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "notify:", err)
 			continue
 		}
-		summary.PRs = append(summary.PRs, prResult)
+		planFileSummary.PRs = append(planFileSummary.PRs, prResult)
 	}
 	if len(pickedPRs) > 0 {
-		summary.StopReason = state.StopReason(statePath, pickedPRs[len(pickedPRs)-1].Slug, started)
+		planFileSummary.StopReason = state.StopReason(statePath, pickedPRs[len(pickedPRs)-1].Slug, started)
 	}
 	if startUsage.Known {
 		usageJSON, _ := claude.SpawnUsageCheck(ctx)
 		if endUsage, _ := usage.Read(usageJSON); endUsage.Known {
-			summary.Usage = []notify.UsageLine{
+			planFileSummary.Usage = []notify.UsageLine{
 				{Name: "session", Start: startUsage.Session.Percent, End: endUsage.Session.Percent},
 				{Name: "weekly", Start: startUsage.WeeklyAll.Percent, End: endUsage.WeeklyAll.Percent},
 			}
 		}
+	}
+	summary := notify.Summary{
+		Repos:     []string{filepath.Base(repo)},
+		Start:     started,
+		End:       time.Now(),
+		PlanFiles: []notify.PlanFileSummary{planFileSummary},
 	}
 	if err := notify.Send(loaded.Webhook, notify.Message(summary)); err != nil {
 		fmt.Fprintln(os.Stderr, "notify:", err)
