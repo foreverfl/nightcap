@@ -57,6 +57,23 @@ func TestRunRoundAsksForOpus(t *testing.T) {
 	}
 }
 
+func TestRunRoundLoadsNoMCPServer(t *testing.T) {
+	argsPath := testsetup.UseFakeClaudeRecordingArgs(t)
+
+	_, err := RunRound(context.Background(), Round{RepoDir: t.TempDir(), Prompt: "add it", LogPath: filepath.Join(t.TempDir(), "round.log")}, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	args, err := os.ReadFile(argsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(args), "\n--strict-mcp-config\n") {
+		t.Fatalf("args = %q, want --strict-mcp-config", args)
+	}
+}
+
 func TestAskOnceAsksForOpus(t *testing.T) {
 	argsPath := testsetup.UseFakeClaudeRecordingArgs(t)
 
