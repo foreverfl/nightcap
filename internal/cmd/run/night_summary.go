@@ -10,18 +10,17 @@ import (
 	"nightcap/internal/client/claude"
 	"nightcap/internal/client/notify"
 	"nightcap/internal/rule/usage"
-	"nightcap/internal/store/config"
 	"nightcap/internal/store/plan"
 	"nightcap/internal/store/state"
 )
 
-// sendNightSummary sends the morning message; a failed send only prints to stderr, so it never changes the run's result.
-func sendNightSummary(ctx context.Context, loaded config.Config, planPath, statePath string, pickedPRs []plan.PR, started time.Time, startUsage usage.Usage) {
-	ended := time.Now()
+// summarizePlanFile returns the plan file's part of the morning message: its PR lines, why it stopped and the usage from its first commit to now.
+// A PR whose state cannot be read only prints to stderr and is left out.
+func summarizePlanFile(ctx context.Context, planPath, statePath string, pickedPRs []plan.PR, started time.Time, startUsage usage.Usage) notify.PlanFileSummary {
 	planFileSummary := notify.PlanFileSummary{
 		Name:  filepath.Join(filepath.Base(filepath.Dir(planPath)), filepath.Base(planPath)), // "blog/anime-watch/commit.md" → "anime-watch/commit.md"
 		Start: started,
-		End:   ended,
+		End:   time.Now(),
 	}
 	for _, pickedPR := range pickedPRs {
 		prResult, err := prSummary(statePath, pickedPR)
@@ -43,14 +42,7 @@ func sendNightSummary(ctx context.Context, loaded config.Config, planPath, state
 			}
 		}
 	}
-	summary := notify.Summary{
-		Start:     started,
-		End:       ended,
-		PlanFiles: []notify.PlanFileSummary{planFileSummary},
-	}
-	if err := notify.Send(loaded.Webhook, notify.Message(summary)); err != nil {
-		fmt.Fprintln(os.Stderr, "notify:", err)
-	}
+	return planFileSummary
 }
 
 // prSummary returns planPR's line for the morning message, counting green and read-code commits as done.

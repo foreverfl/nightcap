@@ -47,7 +47,10 @@ var usageEmojis = map[string]string{
 // Message builds the morning message: the header, then for each plan file its result line, its usage lines and one line per PR.
 func Message(summary Summary) string {
 	lines := []string{fmt.Sprintf("🌙 nightcap · %s → %s", summary.Start.Format("15:04"), summary.End.Format("15:04"))}
-	for _, planFileSummary := range summary.PlanFiles {
+	for index, planFileSummary := range summary.PlanFiles {
+		if index > 0 {
+			lines = append(lines, "")
+		}
 		lines = append(lines, planFileLine(planFileSummary))
 		for _, limit := range planFileSummary.Usage {
 			lines = append(lines, fmt.Sprintf("  %s %-7s %d%% → %d%%", usageEmojis[limit.Name], limit.Name, limit.Start, limit.End))

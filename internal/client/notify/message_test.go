@@ -63,6 +63,22 @@ func TestMessageDrawsOneLinePerPR(t *testing.T) {
 	}
 }
 
+func TestMessageWithTwoPlanFilesHasOneHeaderAndABlankLineBetweenThem(t *testing.T) {
+	summary := oneSummary()
+	second := summary.PlanFiles[0]
+	second.Name = "github-rank/commit.md"
+	summary.PlanFiles = append(summary.PlanFiles, second)
+	want := strings.Join([]string{
+		"🌙 nightcap · 23:05 → 03:40",
+		"✅ anime-watch/commit.md · 23:05 → 03:40",
+		"",
+		"✅ github-rank/commit.md · 23:05 → 03:40",
+	}, "\n")
+	if got := Message(summary); got != want {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+}
+
 func TestMessagePutsTheStopReasonOnThePlanFileLine(t *testing.T) {
 	summary := oneSummary()
 	summary.PlanFiles[0].StopReason = "session 85% ≥ 80"

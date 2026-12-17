@@ -15,6 +15,7 @@ import (
 	"nightcap/internal/client/awake"
 	"nightcap/internal/client/ghapp"
 	"nightcap/internal/client/git"
+	"nightcap/internal/client/notify"
 	"nightcap/internal/client/release"
 	"nightcap/internal/rule/usage"
 	"nightcap/internal/rule/verdict"
@@ -83,8 +84,20 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) e
 	for _, noticeLine := range release.NewVersionNotice(ctx, version) {
 		fmt.Fprintln(stdout, noticeLine)
 	}
+	nightStarted := time.Now()
+	var planFileSummaries []notify.PlanFileSummary
+	// a deferred send still goes out when a plan file fails or Ctrl+C cancels ctx, with the files done so far
+	defer func() {
+		if len(planFileSummaries) == 0 {
+			return
+		}
+		summary := notify.Summary{Start: nightStarted, End: time.Now(), PlanFiles: planFileSummaries}
+		if err := notify.Send(loaded.Webhook, notify.Message(summary)); err != nil {
+			fmt.Fprintln(os.Stderr, "notify:", err)
+		}
+	}()
 	for _, planPath := range args {
-		isStoppedByUsage, err := runOnePlanFile(ctx, planPath, loaded, stdout)
+		isStoppedByUsage, err := runOnePlanFile(ctx, planPath, loaded, stdout, &planFileSummaries)
 		if err != nil || isStoppedByUsage {
 			return err
 		}
@@ -93,8 +106,8 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) e
 }
 
 // runOnePlanFile goes down the plan file at planPath PR by PR, running every open commit in its frontmatter's repo folder, until nothing is left or a commit is not accepted.
-// isStoppedByUsage is true when the usage limit stopped a commit, so the plan files after this one should not start.
-func runOnePlanFile(ctx context.Context, planPath string, loaded config.Config, stdout io.Writer) (isStoppedByUsage bool, runErr error) {
+// It adds what it did to planFileSummaries once it has started; isStoppedByUsage is true when the usage limit stopped a commit, so the plan files after this one should not start.
+func runOnePlanFile(ctx context.Context, planPath string, loaded config.Config, stdout io.Writer, planFileSummaries *[]notify.PlanFileSummary) (isStoppedByUsage bool, runErr error) {
 	planText, err := os.ReadFile(planPath)
 	if err != nil {
 		return false, err
@@ -160,7 +173,7 @@ func runOnePlanFile(ctx context.Context, planPath string, loaded config.Config, 
 	stdout = io.MultiWriter(stdout, runLogFile)
 	appendEvent(runPath, events.Event{Kind: "run_start", At: started})
 	defer func() {
-		sendNightSummary(ctx, loaded, planPath, statePath, pickedPRs, started, startUsage)
+		*planFileSummaries = append(*planFileSummaries, summarizePlanFile(ctx, planPath, statePath, pickedPRs, started, startUsage))
 		reason := ""
 		if runErr != nil {
 			reason = runErr.Error()
