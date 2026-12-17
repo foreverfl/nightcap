@@ -65,6 +65,9 @@ func runCommit(ctx context.Context, stdout io.Writer, nightRun nightRunSettings,
 			CostUSD:    result.CostUSD,
 		})
 		indent.Fprintf(stdout, 1, "ran  %s: %s (log: %s)\n", commit.Title, result.Outcome, logPath)
+		if tokenLine := buildTokenLine(result); tokenLine != "" {
+			indent.Fprintf(stdout, 1, "%s\n", tokenLine)
+		}
 		if result.Outcome == claude.RateLimited {
 			usageJSON, _ := claude.Usage(ctx)
 			current, _ := usage.Read(usageJSON)
