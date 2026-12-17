@@ -12,28 +12,54 @@ import (
 	"nightcap/internal/store/plan"
 )
 
-// Run prints what in the plan file args[0] a night run cannot use: 👤 PRs, PRs without a mark,
-// commits whose area has no command under the frontmatter's test: (checked only when test: is there),
-// commits without a "[repo/area]" tag or with an area not in plan.Areas, and unreadable WHERE paths.
-// It fails when it finds any of those or cannot read the file.
+// Run prints what in each plan file of args a night run cannot use, as lintOnePlanFile finds it,
+// then every file that two of them name on WHERE. It fails when it finds any of those or cannot read a file.
 func Run(args []string, stdout io.Writer) error {
 	if len(args) == 0 {
 		return errors.New("lint: name a plan file")
 	}
-	planText, err := os.ReadFile(args[0])
+	hasAnyProblem := false
+	var planFiles []verdict.PlanFile
+	for _, planPath := range args {
+		hasProblem, err := lintOnePlanFile(planPath, stdout)
+		if err != nil {
+			return err
+		}
+		if hasProblem {
+			hasAnyProblem = true
+		}
+		planText, err := os.ReadFile(planPath)
+		if err != nil {
+			return err
+		}
+		planFiles = append(planFiles, verdict.PlanFile{Path: planPath, Text: string(planText)})
+	}
+	for _, sharedChange := range verdict.FindSharedChanges(planFiles) {
+		fmt.Fprintf(stdout, "both change %s: %s\n", sharedChange.ChangedFile, strings.Join(sharedChange.PlanFiles, ", "))
+		hasAnyProblem = true
+	}
+	if hasAnyProblem {
+		return errors.New("lint: the plan has problems")
+	}
+	return nil
+}
+
+// lintOnePlanFile prints what in the plan file at planPath a night run cannot use: 👤 PRs, PRs or commits without a mark or [repo/area] tag,
+// areas with no test: command or not in plan.Areas, and unreadable WHERE paths; hasProblem is true for anything but a 👤 PR.
+func lintOnePlanFile(planPath string, stdout io.Writer) (hasProblem bool, err error) {
+	planText, err := os.ReadFile(planPath)
 	if err != nil {
-		return err
+		return false, err
 	}
 	meta, err := plan.ParseMeta(string(planText))
 	if err != nil {
-		return err
+		return false, err
 	}
 	planPRs := plan.Parse(string(planText))
 	if len(planPRs) == 0 {
 		fmt.Fprintln(stdout, "no PR with type: slug")
-		return errors.New("lint: the plan has problems")
+		return true, nil
 	}
-	hasProblem := false
 	for _, planPR := range planPRs {
 		if planPR.IsPerson() {
 			fmt.Fprintf(stdout, "person: %s: %s (%s)\n", planPR.Type, planPR.Title, planPR.Slug)
@@ -73,10 +99,7 @@ func Run(args []string, stdout io.Writer) error {
 			}
 		}
 	}
-	if hasProblem {
-		return errors.New("lint: the plan has problems")
-	}
-	return nil
+	return hasProblem, nil
 }
 
 // canNeverMatchAChangedFile reports a WHERE path no git path can equal, since git names changed files from the repo root.

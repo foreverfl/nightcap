@@ -1,6 +1,9 @@
 # Plan format
 
-nightcap reads the one markdown file you pass to `nightcap run`. See `examples/plan.md` for a full one.
+nightcap reads the markdown files you pass to `nightcap run`, one after another. See `examples/plan.md` for a full one.
+
+- Each file has its own frontmatter. When a commit in one file is not accepted, nightcap leaves that file there and goes on to the next; a usage limit ends the night.
+- PRs that change the same file belong in one plan file. When two files name the same path on WHERE, `nightcap run` does not start and `nightcap lint` prints `both change`.
 
 ## Frontmatter
 
@@ -46,6 +49,7 @@ Notes can be listed and added over HTTP, so the web page has something to call.
 - The mark says how much a person reads before merging, and the PR label follows it as written:
   - `📄`: `nightcap:read-pr`. The body and the risk list are enough
   - `👤`: a person does this PR by hand. nightcap never picks it
+- The night skips `👤` and builds the `📄` PRs from the top down. A `👤` PR that a `📄` below it needs goes above the first `📄`.
 - What nightcap notices at night (outside WHERE, a migration) goes into the risk list, never into the label.
 - A PR without a mark is skipped, and `nightcap lint` prints it as `no mark:`.
 - `type` is one of `feat`, `fix`, `test`, `docs`, `refactor`, `chore`.

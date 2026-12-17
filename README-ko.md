@@ -24,8 +24,10 @@ Install nightcap with `curl -fsSL https://raw.githubusercontent.com/foreverfl/ni
 
 ```sh
 nightcap run ~/work/todolist/blog-v2/commit-bot.md     # 열린 커밋을 PR 순서대로 전부 돌린다. 다 끝나거나, 커밋이 실패하거나, 사용량이 차면 멈춘다
+nightcap run plan-a.md plan-b.md                       # 계획 파일을 차례로 돌린다. 커밋이 실패한 파일은 다음 파일로 넘기고, 사용량 한도면 그 밤은 끝난다
 nightcap status ~/work/todolist/blog-v2/commit-bot.md  # 계획의 레포와 그 레포의 지금 브랜치를 찍는다
 nightcap lint ~/work/todolist/blog-v2/commit-bot.md    # 밤 실행이 쓸 수 없는 것을 찍는다
+nightcap lint plan-a.md plan-b.md                      # 파일마다 같은 것을 찍고, 끝에 두 파일이 WHERE에 같이 적은 파일을 찍는다
 nightcap clean                                         # ~/.local/share/nightcap 밑의 state.json을 전부 지운다. 다음 run은 유닛을 처음부터 다시 돈다. 기록과 사본은 남는다
 nightcap init                                          # 예시 설정을 ~/.config/nightcap/nightcap.yml에 쓴다
 nightcap config                                        # 그 파일을 $VISUAL이나 $EDITOR로 연다
@@ -99,7 +101,7 @@ nightcap은 대상 레포에 브랜치 말고 아무것도 쓰지 않는다. 나
 ~/.config/nightcap/nightcap.yml             설정. nightcap init이 만들고 nightcap config가 연다
 ~/.local/share/nightcap/<레포 폴더 이름>/
   state.json                                커밋마다 어떻게 끝났나. nightcap clean이 지운다
-  runs/261111/231635/                       nightcap run 한 번에 폴더 하나, 시작 시각이 이름
+  runs/261111/231635/                       run이 돈 계획 파일마다 폴더 하나, 시작 시각이 이름
     run.log                                 실행이 화면에 찍은 줄. 아침에 읽는 것은 이 파일
     events.jsonl                            언제 무슨 일이 있었나, 한 줄에 JSON 하나
     <slug>/commit1-round1.jsonl             커밋 하나의 한 바퀴에서 claude가 낸 원본

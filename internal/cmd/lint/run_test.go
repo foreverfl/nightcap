@@ -27,6 +27,31 @@ func runLint(t *testing.T, plan string) (error, string) {
 	return err, stdout.String()
 }
 
+func TestLintTwoPlanFilesThatChangeOneFileFails(t *testing.T) {
+	dir := t.TempDir()
+	var planPaths []string
+	for _, slug := range []string{"menu1", "menu2"} {
+		planText := strings.Join([]string{
+			"## 📄 feat: " + slug + " (" + slug + ")",
+			"- [ ] [blog-v2/back] change a",
+			"  - WHERE web/a.ts",
+		}, "\n") + "\n"
+		planPath := filepath.Join(dir, slug+".md")
+		if err := os.WriteFile(planPath, []byte(planText), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		planPaths = append(planPaths, planPath)
+	}
+
+	var stdout bytes.Buffer
+	err := Run(planPaths, &stdout)
+
+	want := "both change web/a.ts: " + planPaths[0] + ", " + planPaths[1] + "\n"
+	if err == nil || !strings.HasSuffix(stdout.String(), want) {
+		t.Fatalf("want an error and the line %q last, got %v %q", want, err, stdout.String())
+	}
+}
+
 func TestLintPlanWithoutTypedPRFails(t *testing.T) {
 	err, stdout := runLint(t, strings.Replace(oneLintPlan(), "## 📄 feat: a (b)", "## cmd", 1))
 	if err == nil || stdout != "no PR with type: slug\n" {

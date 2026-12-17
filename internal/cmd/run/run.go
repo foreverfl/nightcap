@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 
 	"nightcap/internal/client/awake"
@@ -16,6 +17,7 @@ import (
 	"nightcap/internal/client/git"
 	"nightcap/internal/client/release"
 	"nightcap/internal/rule/usage"
+	"nightcap/internal/rule/verdict"
 	"nightcap/internal/store/config"
 	"nightcap/internal/store/events"
 	"nightcap/internal/store/path"
@@ -32,57 +34,27 @@ type nightRunSettings struct {
 	planPath    string        // the plan file, where a green commit's line is checked off
 }
 
-// Run goes down the plan file args[0] PR by PR, running every open commit in the frontmatter's repo folder, until nothing is left or a commit is not accepted.
+// Run goes through the plan files in args in order, one after another; a file that ends with a commit not accepted gives way to the next one.
+// It ends early only when the usage limit stops a commit or something fails.
 // version is this binary's release tag; a newer one on GitHub gets one line before the work starts.
 // Cancelling ctx stops claude and the test where they are; the run then ends as it does on Ctrl+C.
-// It fails when no plan file is named or the frontmatter leaves a key out, and when the config, git, claude or sh fails.
-func Run(ctx context.Context, args []string, version string, stdout io.Writer) (runErr error) {
+// It fails when no plan file is named, two plan files name the same file on WHERE, or a frontmatter leaves a key out, and when the config, git, claude or sh fails.
+func Run(ctx context.Context, args []string, version string, stdout io.Writer) error {
 	if len(args) == 0 {
 		return errors.New("run: name a plan file")
 	}
-	planPath := args[0]
-	planText, err := os.ReadFile(planPath)
-	if err != nil {
-		return err
-	}
-	meta, err := plan.ParseMeta(string(planText))
-	if err != nil {
-		return err
-	}
-	// a key left out reads as nil, while "protected: []" is an empty list that means none
-	if meta.Repo == "" || meta.Test.IsEmpty() || meta.Protected == nil || meta.Dependencies == nil {
-		return errors.New("run: the plan's frontmatter needs repo, test, protected and dependencies")
-	}
-	isDirty, err := git.HasUncommittedChanges(meta.Repo)
-	if err != nil {
-		return err
-	}
-	if isDirty {
-		return fmt.Errorf("run: %s has uncommitted changes", meta.Repo)
-	}
-	if err := git.Fetch(meta.Repo); err != nil {
-		return fmt.Errorf("run: git fetch origin: %w", err)
-	}
-	if err := checkReady(ctx, meta.Repo, meta, string(planText)); err != nil {
-		return err
-	}
-	startBranch, err := git.CurrentBranch(meta.Repo)
-	if err != nil {
-		return err
-	}
-	var pickedPRs []plan.PR // the PRs tonight took, top to bottom
-	statePath := ""
-	// registered first so it runs last: after the summary below has read the state
-	defer func() {
-		// only printed, so it never hides the error the run ended with
-		if err := git.RestoreBranch(meta.Repo, startBranch); err != nil {
-			fmt.Fprintln(os.Stderr, "restore:", err)
-			return
+	var planFiles []verdict.PlanFile
+	for _, planPath := range args {
+		planText, err := os.ReadFile(planPath)
+		if err != nil {
+			return err
 		}
-		if err := clearPRsCutOffMidway(meta.Repo, statePath, planPath, pickedPRs); err != nil {
-			fmt.Fprintln(os.Stderr, "clear:", err)
-		}
-	}()
+		planFiles = append(planFiles, verdict.PlanFile{Path: planPath, Text: string(planText)})
+	}
+	// each plan file branches off the base on its own, so two of them changing one file conflict at merge
+	if shared := verdict.FindSharedChanges(planFiles); len(shared) > 0 {
+		return fmt.Errorf("run: %s both change %s", strings.Join(shared[0].PlanFiles, " and "), shared[0].ChangedFile)
+	}
 	configPath, err := path.ConfigFile()
 	if err != nil {
 		return err
@@ -108,30 +80,84 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 			fmt.Fprintln(os.Stderr, "awake:", err)
 		}
 	}
+	for _, noticeLine := range release.NewVersionNotice(ctx, version) {
+		fmt.Fprintln(stdout, noticeLine)
+	}
+	for _, planPath := range args {
+		isStoppedByUsage, err := runOnePlanFile(ctx, planPath, loaded, stdout)
+		if err != nil || isStoppedByUsage {
+			return err
+		}
+	}
+	return nil
+}
+
+// runOnePlanFile goes down the plan file at planPath PR by PR, running every open commit in its frontmatter's repo folder, until nothing is left or a commit is not accepted.
+// isStoppedByUsage is true when the usage limit stopped a commit, so the plan files after this one should not start.
+func runOnePlanFile(ctx context.Context, planPath string, loaded config.Config, stdout io.Writer) (isStoppedByUsage bool, runErr error) {
+	planText, err := os.ReadFile(planPath)
+	if err != nil {
+		return false, err
+	}
+	meta, err := plan.ParseMeta(string(planText))
+	if err != nil {
+		return false, err
+	}
+	// a key left out reads as nil, while "protected: []" is an empty list that means none
+	if meta.Repo == "" || meta.Test.IsEmpty() || meta.Protected == nil || meta.Dependencies == nil {
+		return false, errors.New("run: the plan's frontmatter needs repo, test, protected and dependencies")
+	}
+	isDirty, err := git.HasUncommittedChanges(meta.Repo)
+	if err != nil {
+		return false, err
+	}
+	if isDirty {
+		return false, fmt.Errorf("run: %s has uncommitted changes", meta.Repo)
+	}
+	if err := git.Fetch(meta.Repo); err != nil {
+		return false, fmt.Errorf("run: git fetch origin: %w", err)
+	}
+	if err := checkReady(ctx, meta.Repo, meta, string(planText)); err != nil {
+		return false, err
+	}
+	startBranch, err := git.CurrentBranch(meta.Repo)
+	if err != nil {
+		return false, err
+	}
+	var pickedPRs []plan.PR // the PRs tonight took, top to bottom
+	statePath := ""
+	// registered first so it runs last: after the summary below has read the state
+	defer func() {
+		// only printed, so it never hides the error the run ended with
+		if err := git.RestoreBranch(meta.Repo, startBranch); err != nil {
+			fmt.Fprintln(os.Stderr, "restore:", err)
+			return
+		}
+		if err := clearPRsCutOffMidway(meta.Repo, statePath, planPath, pickedPRs); err != nil {
+			fmt.Fprintln(os.Stderr, "clear:", err)
+		}
+	}()
 	started := time.Now()
 	var startUsage usage.Usage // the first /usage read before a commit, so a night that runs nothing never calls claude
 	dataDir, err := path.DataDir(meta.Repo)
 	if err != nil {
-		return err
+		return false, err
 	}
 	statePath = filepath.Join(dataDir, "state.json")
 	if err := git.CopyIgnoredFiles(meta.Repo, filepath.Join(dataDir, "ignored")); err != nil {
-		return err
+		return false, err
 	}
-	// one folder per run, named by its start: ~/.local/share/nightcap/blog-v2/runs/261108/225500/events.jsonl
+	// one folder per plan file, named by its start: ~/.local/share/nightcap/blog-v2/runs/261108/225500/events.jsonl
 	runPath := filepath.Join(dataDir, "runs", started.Format("060102"), started.Format("150405"), "events.jsonl")
 	if err := os.MkdirAll(filepath.Dir(runPath), 0o755); err != nil {
-		return err
+		return false, err
 	}
 	runLogFile, err := os.OpenFile(filepath.Join(filepath.Dir(runPath), "run.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 	if err != nil {
-		return err
+		return false, err
 	}
 	defer runLogFile.Close()
 	stdout = io.MultiWriter(stdout, runLogFile)
-	for _, noticeLine := range release.NewVersionNotice(ctx, version) {
-		fmt.Fprintln(stdout, noticeLine)
-	}
 	appendEvent(runPath, events.Event{Kind: "run_start", At: started})
 	defer func() {
 		sendNightSummary(ctx, loaded, meta.Repo, statePath, pickedPRs, started, startUsage)
@@ -151,8 +177,15 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 		if picked != nil {
 			pickedPRs = append(pickedPRs, *picked)
 		}
-		if err != nil || !finished {
-			return err
+		if err != nil {
+			return false, err
+		}
+		if picked == nil {
+			return false, nil // nothing left to take
+		}
+		if !finished {
+			// a commit saved as "stopped" carries the usage limit's reason; red and blocked carry none
+			return state.StopReason(statePath, picked.Slug, started) != "", nil
 		}
 	}
 }

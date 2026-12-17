@@ -1,6 +1,7 @@
 package run
 
 import (
+	"bytes"
 	"context"
 	"io"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"nightcap/internal/store/config"
 	"nightcap/internal/store/plan"
 	"nightcap/internal/store/state"
+	"nightcap/internal/testsetup"
 )
 
 func TestRunCommitSleepsUntilTheResetAfterARateLimit(t *testing.T) {
@@ -102,6 +104,110 @@ func TestRunStopsWhenTheRepoHasUncommittedChanges(t *testing.T) {
 	want := "run: " + repo + " has uncommitted changes"
 	if err == nil || err.Error() != want {
 		t.Fatalf("got %v, want %q", err, want)
+	}
+}
+
+func TestRunGoesOnToTheNextPlanFileWhenACommitGoesRed(t *testing.T) {
+	repo := testsetup.SetUpRepoWithOneCommitPlan(t)
+	testsetup.UseFakeClaude(t)
+	testsetup.WritePlan(t, repo, "false") // commit-bot.md: its one commit goes red
+	secondPlanText := strings.Join([]string{
+		"---",
+		"repo: " + repo,
+		"test: \"true\"",
+		`protected: ["*_test.go"]`,
+		"dependencies: [go.mod, go.sum]",
+		"---",
+		"",
+		"## 📄 feat: second (second)",
+		"",
+		"- [ ] show it",
+		"  - DONE  go test passes",
+	}, "\n") + "\n"
+	if err := os.WriteFile("second.md", []byte(secondPlanText), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := Run(context.Background(), []string{"commit-bot.md", "second.md"}, "dev", io.Discard); err != nil {
+		t.Fatal(err)
+	}
+
+	firstPlan, _ := os.ReadFile("commit-bot.md")
+	secondPlan, _ := os.ReadFile("second.md")
+	if strings.Contains(string(firstPlan), "- [x]") {
+		t.Fatalf("the red commit should stay unchecked in commit-bot.md:\n%s", firstPlan)
+	}
+	if !strings.Contains(string(secondPlan), "- [x] show it") {
+		t.Fatalf("the second plan file should run and check off its commit:\n%s", secondPlan)
+	}
+}
+
+func TestRunDoesNotStartTheNextPlanFileAfterTheUsageLimit(t *testing.T) {
+	repo := testsetup.SetUpRepoWithOneCommitPlan(t)
+	testsetup.WritePlanAndConfig(t, repo, "true", "limit_session: 80\n")
+	// the fake answers /usage with session 90%, over limit_session, and every other call with a result
+	fakeClaude := filepath.Join(t.TempDir(), "claude")
+	script := strings.Join([]string{
+		"#!/bin/sh",
+		`if [ "$2" = "/usage" ]; then`,
+		`  echo '{"usage_report":{"rate_limits":{"limits":[{"kind":"session","percent":90,"resets_at":"2099-01-01T04:30:00+09:00"},{"kind":"weekly_all","percent":10}]}}}'`,
+		"  exit 0",
+		"fi",
+		`echo '{"type":"result","result":"ok"}'`,
+	}, "\n") + "\n"
+	if err := os.WriteFile(fakeClaude, []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("NIGHTCAP_CLAUDE", fakeClaude)
+	secondPlanText := strings.Join([]string{
+		"---",
+		"repo: " + repo,
+		"test: \"true\"",
+		"protected: []",
+		"dependencies: []",
+		"---",
+	}, "\n") + "\n"
+	if err := os.WriteFile("second.md", []byte(secondPlanText), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	var stdout bytes.Buffer
+	if err := Run(context.Background(), []string{"commit-bot.md", "second.md"}, "dev", &stdout); err != nil {
+		t.Fatal(err)
+	}
+
+	if strings.Contains(stdout.String(), "second.md") {
+		t.Fatalf("the run should end after the usage limit stopped commit-bot.md, got %q", stdout.String())
+	}
+}
+
+func TestRunDoesNotStartWhenTwoPlanFilesChangeOneFile(t *testing.T) {
+	argsPath := testsetup.UseFakeClaudeRecordingArgs(t)
+	t.Chdir(t.TempDir())
+	for _, slug := range []string{"menu1", "menu2"} {
+		planText := strings.Join([]string{
+			"---",
+			"repo: blog",
+			"---",
+			"",
+			"## 📄 feat: " + slug + " (" + slug + ")",
+			"",
+			"- [ ] [blog/front] change a",
+			"  - WHERE web/a.ts",
+		}, "\n") + "\n"
+		if err := os.WriteFile(slug+".md", []byte(planText), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	err := Run(context.Background(), []string{"menu1.md", "menu2.md"}, "dev", io.Discard)
+
+	want := "run: menu1.md and menu2.md both change web/a.ts"
+	if err == nil || err.Error() != want {
+		t.Fatalf("got %v, want %q", err, want)
+	}
+	if _, statErr := os.Stat(argsPath); statErr == nil {
+		t.Fatal("claude should not be called when the run does not start")
 	}
 }
 

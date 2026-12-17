@@ -24,8 +24,10 @@ Install nightcap with `curl -fsSL https://raw.githubusercontent.com/foreverfl/ni
 
 ```sh
 nightcap run ~/work/todolist/blog-v2/commit-bot.md     # 残っているコミットを PR の順にすべて実行する。終わるか、コミットが失敗するか、使用量が上限に達すると止まる
+nightcap run plan-a.md plan-b.md                       # 計画ファイルを順に実行する。コミットが失敗したファイルは次のファイルに譲り、使用量の上限に達するとその夜は終わる
 nightcap status ~/work/todolist/blog-v2/commit-bot.md  # 計画のリポジトリと、そのリポジトリの今のブランチを表示する
 nightcap lint ~/work/todolist/blog-v2/commit-bot.md    # 夜の実行で使えないものを表示する
+nightcap lint plan-a.md plan-b.md                      # ファイルごとに同じものを表示し、最後に 2 つのファイルが WHERE に共に書いたファイルを表示する
 nightcap clean                                         # ~/.local/share/nightcap の下の state.json をすべて削除する。次の run はユニットを最初からやり直す。記録とコピーは残る
 nightcap init                                          # 設定の例を ~/.config/nightcap/nightcap.yml に書く
 nightcap config                                        # そのファイルを $VISUAL か $EDITOR で開く
@@ -99,7 +101,7 @@ nightcap は対象リポジトリにブランチ以外何も書かない。そ�
 ~/.config/nightcap/nightcap.yml             設定。nightcap init が作り、nightcap config が開く
 ~/.local/share/nightcap/<リポジトリのフォルダ名>/
   state.json                                コミットごとの結果。nightcap clean が消す
-  runs/261111/231635/                       nightcap run 1 回につき 1 フォルダ、開始時刻が名前
+  runs/261111/231635/                       run が回った計画ファイルごとに 1 フォルダ、開始時刻が名前
     run.log                                 実行が画面に出した行。朝に読むのはこのファイル
     events.jsonl                            いつ何が起きたか、1 行に JSON 1 つ
     <slug>/commit1-round1.jsonl             コミット 1 つの 1 ラウンドで claude が出した生の出力

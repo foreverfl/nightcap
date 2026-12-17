@@ -24,8 +24,10 @@ Install nightcap with `curl -fsSL https://raw.githubusercontent.com/foreverfl/ni
 
 ```sh
 nightcap run ~/work/todolist/blog-v2/commit-bot.md     # runs every open commit, PR by PR, until nothing is left, a commit fails or usage runs out
+nightcap run plan-a.md plan-b.md                       # runs the plan files in turn; a file whose commit fails gives way to the next, a usage limit ends the night
 nightcap status ~/work/todolist/blog-v2/commit-bot.md  # prints the plan's repo and the branch it is on
 nightcap lint ~/work/todolist/blog-v2/commit-bot.md    # prints what a night run cannot use
+nightcap lint plan-a.md plan-b.md                      # the same for each file, then every file two of them name on WHERE
 nightcap clean                                         # removes every state.json under ~/.local/share/nightcap, so the next run starts each unit over; logs and copies stay
 nightcap init                                          # writes the example config to ~/.config/nightcap/nightcap.yml
 nightcap config                                        # opens that file in $VISUAL or $EDITOR
@@ -99,7 +101,7 @@ nightcap writes nothing into your repo but the branch. Everything else lives her
 ~/.config/nightcap/nightcap.yml             settings; nightcap init writes it, nightcap config opens it
 ~/.local/share/nightcap/<repo folder>/
   state.json                                how each commit ended; nightcap clean removes it
-  runs/261111/231635/                       one folder per nightcap run, named by when it started
+  runs/261111/231635/                       one folder per plan file a run took, named by when it started
     run.log                                 the lines the run printed; read this one in the morning
     events.jsonl                            what happened and when, one JSON line each
     <slug>/commit1-round1.jsonl             claude's raw output for one round of one commit
