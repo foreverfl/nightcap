@@ -117,7 +117,7 @@ func TestPickNeverTakesAPersonPR(t *testing.T) {
 
 func TestParseReadsEachReadingMark(t *testing.T) {
 	want := map[string]Mark{
-		"📄": MarkReadPR,
+		"📄": MarkNightcap,
 		"👤": MarkPerson,
 	}
 	for symbol, mark := range want {

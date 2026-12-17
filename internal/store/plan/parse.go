@@ -14,7 +14,7 @@ var Areas = []string{"front", "back", "cli", "sql", "infra", "config", "docs", "
 
 // marks maps each reading mark written before a PR's type to its Mark.
 var marks = map[string]Mark{
-	"📄": MarkReadPR,
+	"📄": MarkNightcap,
 	"👤": MarkPerson,
 }
 
