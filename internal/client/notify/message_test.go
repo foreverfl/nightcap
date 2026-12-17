@@ -21,7 +21,10 @@ func oneSummary() Summary {
 
 func TestMessageWithUsageHasFourLines(t *testing.T) {
 	summary := oneSummary()
-	summary.PlanFiles[0].Usage = []UsageLine{{"session", 9, 71}, {"weekly", 38, 52}}
+	summary.PlanFiles[0].Usage = &UsageChange{
+		Session: UsageRange{Start: 9, End: 71},
+		Weekly:  UsageRange{Start: 38, End: 52},
+	}
 	want := strings.Join([]string{
 		"🌙 nightcap · 23:05 → 03:40",
 		"✅ anime-watch/commit.md · 23:05 → 03:40",

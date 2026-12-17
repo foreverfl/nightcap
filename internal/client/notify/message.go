@@ -18,9 +18,9 @@ type Summary struct {
 type PlanFileSummary struct {
 	Name       string // the plan file's folder and name, such as "anime-watch/commit.md"
 	Start, End time.Time
-	Usage      []UsageLine // empty when no commit ran or /usage could not be read
-	PRs        []PR        // one per plan PR the night worked on, in plan order
-	StopReason string      // why the run stopped early, such as "session 85% ≥ 80"; empty when it ran to the end
+	Usage      *UsageChange // nil when no commit ran or /usage could not be read
+	PRs        []PR         // one per plan PR the night worked on, in plan order
+	StopReason string       // why the run stopped early, such as "session 85% ≥ 80"; empty when it ran to the end
 }
 
 // PR is one PR of the plan at the end of the night.
@@ -32,16 +32,23 @@ type PR struct {
 	Failure     string // the first commit's result word when nothing ended green: red, blocked or stopped
 }
 
-// UsageLine is one /usage limit at the start and the end of the night.
-type UsageLine struct {
-	Name       string
+// UsageChange is how far the two /usage limits moved while nightcap ran.
+type UsageChange struct {
+	Session UsageRange // the 5-hour window
+	Weekly  UsageRange // the 7-day window, all models
+}
+
+// UsageRange is one limit's percent used at the start and at the end.
+type UsageRange struct {
 	Start, End int
 }
 
-// usageEmojis marks each /usage limit by its window: session is the 5-hour one, weekly the 7-day one.
-var usageEmojis = map[string]string{
-	"session": "⏳",
-	"weekly":  "📅",
+// usageLines draws usage as "  ⏳ session 12% → 41%" and "  📅 weekly  40% → 43%".
+func usageLines(usage UsageChange) []string {
+	return []string{
+		fmt.Sprintf("  ⏳ session %d%% → %d%%", usage.Session.Start, usage.Session.End),
+		fmt.Sprintf("  📅 weekly  %d%% → %d%%", usage.Weekly.Start, usage.Weekly.End),
+	}
 }
 
 // Message builds the morning message: the header, then for each plan file its result line, its usage lines and one line per PR.
@@ -52,8 +59,8 @@ func Message(summary Summary) string {
 			lines = append(lines, "")
 		}
 		lines = append(lines, planFileLine(planFileSummary))
-		for _, limit := range planFileSummary.Usage {
-			lines = append(lines, fmt.Sprintf("  %s %-7s %d%% → %d%%", usageEmojis[limit.Name], limit.Name, limit.Start, limit.End))
+		if planFileSummary.Usage != nil {
+			lines = append(lines, usageLines(*planFileSummary.Usage)...)
 		}
 		if len(planFileSummary.PRs) > 0 {
 			lines = append(lines, "")

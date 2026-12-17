@@ -36,9 +36,15 @@ func summarizePlanFile(ctx context.Context, planPath, statePath string, pickedPR
 	if startUsage.Known {
 		usageJSON, _ := claude.SpawnUsageCheck(ctx)
 		if endUsage, _ := usage.Read(usageJSON); endUsage.Known {
-			planFileSummary.Usage = []notify.UsageLine{
-				{Name: "session", Start: startUsage.Session.Percent, End: endUsage.Session.Percent},
-				{Name: "weekly", Start: startUsage.WeeklyAll.Percent, End: endUsage.WeeklyAll.Percent},
+			planFileSummary.Usage = &notify.UsageChange{
+				Session: notify.UsageRange{
+					Start: startUsage.Session.Percent,
+					End:   endUsage.Session.Percent,
+				},
+				Weekly: notify.UsageRange{
+					Start: startUsage.WeeklyAll.Percent,
+					End:   endUsage.WeeklyAll.Percent,
+				},
 			}
 		}
 	}
