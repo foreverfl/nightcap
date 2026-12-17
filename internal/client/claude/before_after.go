@@ -13,7 +13,7 @@ var beforeAfterInstructions string
 // BeforeAfter asks claude to sum up the finished units' BEFORE and AFTER lines as one scene each for the whole PR.
 // It fails when claude fails or its answer lacks a "Before: " or an "After: " line.
 func BeforeAfter(ctx context.Context, units string) (before, after string, err error) {
-	answer, err := askOnce(ctx, "before and after", beforeAfterInstructions+"\n"+units)
+	answer, err := spawnQuestion(ctx, "before and after", beforeAfterInstructions+"\n"+units)
 	if err != nil {
 		return "", "", err
 	}

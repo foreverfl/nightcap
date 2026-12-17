@@ -19,7 +19,7 @@ const (
 type Result struct {
 	Outcome    Outcome
 	Text       string
-	SessionID  string // pass to the next RunRound to continue this conversation
+	SessionID  string // pass to the next SpawnCommitRound to continue this conversation
 	Turns      int
 	CacheWrite int // input tokens written to the prompt cache
 	CacheRead  int // input tokens read from the prompt cache

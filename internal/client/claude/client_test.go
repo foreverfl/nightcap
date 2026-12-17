@@ -11,11 +11,11 @@ import (
 	"nightcap/internal/testsetup"
 )
 
-func TestRunRoundWritesEveryStreamLineToTheLogInOrder(t *testing.T) {
+func TestSpawnCommitRoundWritesEveryStreamLineToTheLogInOrder(t *testing.T) {
 	testsetup.UseFakeClaude(t)
 	logPath := filepath.Join(t.TempDir(), "commit1-round1.log")
 
-	result, err := RunRound(context.Background(), Round{RepoDir: t.TempDir(), Prompt: "add it", LogPath: logPath}, io.Discard)
+	result, err := SpawnCommitRound(context.Background(), Round{RepoDir: t.TempDir(), Prompt: "add it", LogPath: logPath}, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -40,10 +40,10 @@ func TestRunRoundWritesEveryStreamLineToTheLogInOrder(t *testing.T) {
 	}
 }
 
-func TestRunRoundAsksForOpus(t *testing.T) {
+func TestSpawnCommitRoundAsksForOpus(t *testing.T) {
 	argsPath := testsetup.UseFakeClaudeRecordingArgs(t)
 
-	_, err := RunRound(context.Background(), Round{RepoDir: t.TempDir(), Prompt: "add it", LogPath: filepath.Join(t.TempDir(), "round.log")}, io.Discard)
+	_, err := SpawnCommitRound(context.Background(), Round{RepoDir: t.TempDir(), Prompt: "add it", LogPath: filepath.Join(t.TempDir(), "round.log")}, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,10 +57,10 @@ func TestRunRoundAsksForOpus(t *testing.T) {
 	}
 }
 
-func TestRunRoundLoadsNoMCPServer(t *testing.T) {
+func TestSpawnCommitRoundLoadsNoMCPServer(t *testing.T) {
 	argsPath := testsetup.UseFakeClaudeRecordingArgs(t)
 
-	_, err := RunRound(context.Background(), Round{RepoDir: t.TempDir(), Prompt: "add it", LogPath: filepath.Join(t.TempDir(), "round.log")}, io.Discard)
+	_, err := SpawnCommitRound(context.Background(), Round{RepoDir: t.TempDir(), Prompt: "add it", LogPath: filepath.Join(t.TempDir(), "round.log")}, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -74,10 +74,10 @@ func TestRunRoundLoadsNoMCPServer(t *testing.T) {
 	}
 }
 
-func TestRunRoundLoadsNoSkill(t *testing.T) {
+func TestSpawnCommitRoundLoadsNoSkill(t *testing.T) {
 	argsPath := testsetup.UseFakeClaudeRecordingArgs(t)
 
-	_, err := RunRound(context.Background(), Round{RepoDir: t.TempDir(), Prompt: "add it", LogPath: filepath.Join(t.TempDir(), "round.log")}, io.Discard)
+	_, err := SpawnCommitRound(context.Background(), Round{RepoDir: t.TempDir(), Prompt: "add it", LogPath: filepath.Join(t.TempDir(), "round.log")}, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,10 +91,10 @@ func TestRunRoundLoadsNoSkill(t *testing.T) {
 	}
 }
 
-func TestRunRoundKeepsTheMachineSectionsOutOfTheSystemPrompt(t *testing.T) {
+func TestSpawnCommitRoundKeepsTheMachineSectionsOutOfTheSystemPrompt(t *testing.T) {
 	argsPath := testsetup.UseFakeClaudeRecordingArgs(t)
 
-	_, err := RunRound(context.Background(), Round{RepoDir: t.TempDir(), Prompt: "add it", LogPath: filepath.Join(t.TempDir(), "round.log")}, io.Discard)
+	_, err := SpawnCommitRound(context.Background(), Round{RepoDir: t.TempDir(), Prompt: "add it", LogPath: filepath.Join(t.TempDir(), "round.log")}, io.Discard)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -108,10 +108,10 @@ func TestRunRoundKeepsTheMachineSectionsOutOfTheSystemPrompt(t *testing.T) {
 	}
 }
 
-func TestAskOnceAsksForOpus(t *testing.T) {
+func TestSpawnQuestionAsksForOpus(t *testing.T) {
 	argsPath := testsetup.UseFakeClaudeRecordingArgs(t)
 
-	if _, err := askOnce(context.Background(), "test", "say ok"); err != nil {
+	if _, err := spawnQuestion(context.Background(), "test", "say ok"); err != nil {
 		t.Fatal(err)
 	}
 
@@ -124,7 +124,7 @@ func TestAskOnceAsksForOpus(t *testing.T) {
 	}
 }
 
-func TestAskOnceMarksClaudeAsStartedByNightcap(t *testing.T) {
+func TestSpawnQuestionMarksClaudeAsStartedByNightcap(t *testing.T) {
 	fakeClaude := filepath.Join(t.TempDir(), "claude")
 	script := strings.Join([]string{
 		`#!/bin/sh`,
@@ -135,7 +135,7 @@ func TestAskOnceMarksClaudeAsStartedByNightcap(t *testing.T) {
 	}
 	t.Setenv("NIGHTCAP_CLAUDE", fakeClaude)
 
-	answer, err := askOnce(context.Background(), "test", "say ok")
+	answer, err := spawnQuestion(context.Background(), "test", "say ok")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestAskOnceMarksClaudeAsStartedByNightcap(t *testing.T) {
 	}
 }
 
-func TestRunRoundPassesTheAuthorToClaude(t *testing.T) {
+func TestSpawnCommitRoundPassesTheAuthorToClaude(t *testing.T) {
 	dir := t.TempDir()
 	fakeClaude := filepath.Join(dir, "claude")
 	script := strings.Join([]string{
@@ -158,7 +158,7 @@ func TestRunRoundPassesTheAuthorToClaude(t *testing.T) {
 	}
 	t.Setenv("NIGHTCAP_CLAUDE", fakeClaude)
 
-	_, err := RunRound(context.Background(), Round{
+	_, err := SpawnCommitRound(context.Background(), Round{
 		RepoDir:     t.TempDir(),
 		Prompt:      "add it",
 		AuthorName:  "nightcap-cli[bot]",

@@ -115,7 +115,7 @@ func runPR(ctx context.Context, stdout io.Writer, nightRun nightRunSettings, pla
 			continue // done in an earlier run; the plan still shows it as [ ]
 		}
 		// a failed /usage reads as unknown usage; the percent limits are skipped and the rate-limit error is trusted instead
-		usageJSON, _ := claude.Usage(ctx)
+		usageJSON, _ := claude.SpawnUsageCheck(ctx)
 		current, _ := usage.Read(usageJSON)
 		if !startUsage.Known {
 			*startUsage = current

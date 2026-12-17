@@ -34,7 +34,7 @@ func runCommit(ctx context.Context, stdout io.Writer, nightRun nightRunSettings,
 		record.Attempts = round
 		logPath := filepath.Join(filepath.Dir(nightRun.runPath), slug, fmt.Sprintf("commit%d-round%d.jsonl", number, round))
 		roundStarted := time.Now()
-		result, err := claude.RunRound(ctx, claude.Round{
+		result, err := claude.SpawnCommitRound(ctx, claude.Round{
 			RepoDir:      repoDir,
 			Prompt:       claude.BuildPrompt(commit.Body, failureTail, sessionID != ""),
 			SessionID:    sessionID,
@@ -69,7 +69,7 @@ func runCommit(ctx context.Context, stdout io.Writer, nightRun nightRunSettings,
 			indent.Fprintf(stdout, 1, "%s\n", tokenLine)
 		}
 		if result.Outcome == claude.RateLimited {
-			usageJSON, _ := claude.Usage(ctx)
+			usageJSON, _ := claude.SpawnUsageCheck(ctx)
 			current, _ := usage.Read(usageJSON)
 			if current.Known {
 				record.UsageAtLimit = &state.UsageAtLimit{Session: current.Session.Percent, WeeklyAll: current.WeeklyAll.Percent}
