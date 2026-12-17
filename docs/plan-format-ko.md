@@ -1,6 +1,9 @@
 # 계획 형식
 
-nightcap은 `nightcap run`에 준 마크다운 파일 하나를 읽는다. 전체 예시는 `examples/plan-ko.md`.
+nightcap은 `nightcap run`에 준 마크다운 파일들을 차례로 읽는다. 전체 예시는 `examples/plan-ko.md`.
+
+- 파일마다 머리말이 따로 있다. 한 파일에서 커밋이 통과하지 못하면 그 파일은 거기까지 하고 다음 파일로 넘어간다. 사용량 한도에 걸리면 그 밤은 끝난다.
+- 같은 파일을 고치는 PR은 한 계획 파일 안에 둔다. 두 파일이 WHERE에 같은 경로를 적으면 `nightcap run`은 시작하지 않고, `nightcap lint`가 `both change`를 찍는다.
 
 ## 프론트매터
 
@@ -46,6 +49,7 @@ HTTP로 메모를 보고 더할 수 있게 해서, 웹 화면이 부를 곳을 �
 - 표시는 합치기 전에 사람이 얼마나 읽을지다. PR 라벨은 표시 그대로 붙는다:
   - `📄`: `nightcap:read-pr`. 본문과 위험 목록만 보면 된다
   - `👤`: 사람이 손으로 하는 PR. nightcap은 고르지 않는다
+- 밤은 `👤`를 건너뛰고 `📄`만 위에서부터 만든다. 밑의 `📄`가 기대는 `👤`는 첫 `📄` 위로 올린다.
 - 밤에 걸린 것(WHERE 밖 · 마이그레이션)은 라벨이 아니라 위험 목록에 적힌다.
 - 표시가 없는 PR은 건너뛰고, `nightcap lint`가 `no mark:`로 찍는다.
 - `type`은 `feat` · `fix` · `test` · `docs` · `refactor` · `chore` 중 하나다.
