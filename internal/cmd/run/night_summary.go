@@ -10,37 +10,57 @@ import (
 	"nightcap/internal/client/claude"
 	"nightcap/internal/client/notify"
 	"nightcap/internal/rule/usage"
-	"nightcap/internal/store/config"
 	"nightcap/internal/store/plan"
 	"nightcap/internal/store/state"
 )
 
-// sendNightSummary sends the morning message; a failed send only prints to stderr, so it never changes the run's result.
-func sendNightSummary(ctx context.Context, loaded config.Config, repo, statePath string, pickedPRs []plan.PR, started time.Time, startUsage usage.Usage) {
-	summary := notify.Summary{Repos: []string{filepath.Base(repo)}, Start: started, End: time.Now()}
+// summarizePlanFile returns the plan file's part of the morning message: in plan order, a line for each PR the night took and for each 👤 PR still open,
+// then why it stopped and the usage from its first commit to now. A PR whose state cannot be read only prints to stderr and is left out.
+func summarizePlanFile(ctx context.Context, planPath, planText, statePath string, pickedPRs []plan.PR, started time.Time, startUsage usage.Usage) notify.PlanFileSummary {
+	planFileSummary := notify.PlanFileSummary{
+		Name:  filepath.Join(filepath.Base(filepath.Dir(planPath)), filepath.Base(planPath)), // "blog/anime-watch/commit.md" → "anime-watch/commit.md"
+		Start: started,
+		End:   time.Now(),
+	}
+	pickedBySlug := map[string]plan.PR{}
 	for _, pickedPR := range pickedPRs {
+		pickedBySlug[pickedPR.Slug] = pickedPR
+	}
+	for _, planPR := range plan.Parse(planText) {
+		if planPR.IsPerson() && len(planPR.Commits) > 0 {
+			planFileSummary.PRs = append(planFileSummary.PRs, notify.PR{Mark: planPR.Mark, Title: formatPRTitle(planPR)})
+			continue
+		}
+		pickedPR, isPicked := pickedBySlug[planPR.Slug]
+		if !isPicked {
+			continue
+		}
 		prResult, err := prSummary(statePath, pickedPR)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "notify:", err)
 			continue
 		}
-		summary.PRs = append(summary.PRs, prResult)
+		planFileSummary.PRs = append(planFileSummary.PRs, prResult)
 	}
 	if len(pickedPRs) > 0 {
-		summary.StopReason = state.StopReason(statePath, pickedPRs[len(pickedPRs)-1].Slug, started)
+		planFileSummary.StopReason = state.StopReason(statePath, pickedPRs[len(pickedPRs)-1].Slug, started)
 	}
 	if startUsage.Known {
 		usageJSON, _ := claude.SpawnUsageCheck(ctx)
 		if endUsage, _ := usage.Read(usageJSON); endUsage.Known {
-			summary.Usage = []notify.UsageLine{
-				{Name: "session", Start: startUsage.Session.Percent, End: endUsage.Session.Percent},
-				{Name: "weekly", Start: startUsage.WeeklyAll.Percent, End: endUsage.WeeklyAll.Percent},
+			planFileSummary.Usage = &notify.UsageChange{
+				Session: notify.UsageRange{
+					Start: startUsage.Session.Percent,
+					End:   endUsage.Session.Percent,
+				},
+				Weekly: notify.UsageRange{
+					Start: startUsage.WeeklyAll.Percent,
+					End:   endUsage.WeeklyAll.Percent,
+				},
 			}
 		}
 	}
-	if err := notify.Send(loaded.Webhook, notify.Message(summary)); err != nil {
-		fmt.Fprintln(os.Stderr, "notify:", err)
-	}
+	return planFileSummary
 }
 
 // prSummary returns planPR's line for the morning message, counting green and read-code commits as done.
@@ -52,7 +72,7 @@ func prSummary(statePath string, planPR plan.PR) (notify.PR, error) {
 	savedPR := saved.PRs[planPR.Slug]
 	prResult := notify.PR{
 		Mark:  planPR.Mark,
-		Title: fmt.Sprintf("%s: %s (%s)", planPR.Type, planPR.Title, planPR.Slug),
+		Title: formatPRTitle(planPR),
 		Total: len(planPR.Commits),
 		URL:   savedPR.PRURL,
 	}
@@ -65,4 +85,9 @@ func prSummary(statePath string, planPR plan.PR) (notify.PR, error) {
 		}
 	}
 	return prResult, nil
+}
+
+// formatPRTitle writes planPR the way the plan does, such as "feat: 검색 (search)".
+func formatPRTitle(planPR plan.PR) string {
+	return fmt.Sprintf("%s: %s (%s)", planPR.Type, planPR.Title, planPR.Slug)
 }
