@@ -40,6 +40,34 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 	if len(args) == 0 {
 		return errors.New("run: name a plan file")
 	}
+	configPath, err := path.ConfigFile()
+	if err != nil {
+		return err
+	}
+	loaded, err := config.Load(configPath)
+	if err != nil {
+		return err
+	}
+	if loaded.AppID != 0 && loaded.AppKey != "" {
+		jwt, err := ghapp.JWT(loaded.AppID, loaded.AppKey)
+		if err != nil {
+			return fmt.Errorf("app: %w", err)
+		}
+		appName, err := ghapp.AppName(ctx, jwt)
+		if err != nil {
+			return fmt.Errorf("app: %w", err)
+		}
+		fmt.Fprintf(stdout, "app: %s\n", appName)
+	}
+	// a failed start only costs the night its sleep guard, so the run goes on
+	if keepAwake := awake.Command(runtime.GOOS, os.Getpid()); keepAwake != nil {
+		if err := exec.Command(keepAwake[0], keepAwake[1:]...).Start(); err != nil {
+			fmt.Fprintln(os.Stderr, "awake:", err)
+		}
+	}
+	for _, noticeLine := range release.NewVersionNotice(ctx, version) {
+		fmt.Fprintln(stdout, noticeLine)
+	}
 	planPath := args[0]
 	planText, err := os.ReadFile(planPath)
 	if err != nil {
@@ -83,31 +111,6 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 			fmt.Fprintln(os.Stderr, "clear:", err)
 		}
 	}()
-	configPath, err := path.ConfigFile()
-	if err != nil {
-		return err
-	}
-	loaded, err := config.Load(configPath)
-	if err != nil {
-		return err
-	}
-	if loaded.AppID != 0 && loaded.AppKey != "" {
-		jwt, err := ghapp.JWT(loaded.AppID, loaded.AppKey)
-		if err != nil {
-			return fmt.Errorf("app: %w", err)
-		}
-		appName, err := ghapp.AppName(ctx, jwt)
-		if err != nil {
-			return fmt.Errorf("app: %w", err)
-		}
-		fmt.Fprintf(stdout, "app: %s\n", appName)
-	}
-	// a failed start only costs the night its sleep guard, so the run goes on
-	if keepAwake := awake.Command(runtime.GOOS, os.Getpid()); keepAwake != nil {
-		if err := exec.Command(keepAwake[0], keepAwake[1:]...).Start(); err != nil {
-			fmt.Fprintln(os.Stderr, "awake:", err)
-		}
-	}
 	started := time.Now()
 	var startUsage usage.Usage // the first /usage read before a commit, so a night that runs nothing never calls claude
 	dataDir, err := path.DataDir(meta.Repo)
@@ -129,9 +132,6 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 	}
 	defer runLogFile.Close()
 	stdout = io.MultiWriter(stdout, runLogFile)
-	for _, noticeLine := range release.NewVersionNotice(ctx, version) {
-		fmt.Fprintln(stdout, noticeLine)
-	}
 	appendEvent(runPath, events.Event{Kind: "run_start", At: started})
 	defer func() {
 		sendNightSummary(ctx, loaded, meta.Repo, statePath, pickedPRs, started, startUsage)
