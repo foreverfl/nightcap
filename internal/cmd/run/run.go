@@ -9,6 +9,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 
 	"nightcap/internal/client/awake"
@@ -16,6 +17,7 @@ import (
 	"nightcap/internal/client/git"
 	"nightcap/internal/client/release"
 	"nightcap/internal/rule/usage"
+	"nightcap/internal/rule/verdict"
 	"nightcap/internal/store/config"
 	"nightcap/internal/store/events"
 	"nightcap/internal/store/path"
@@ -36,10 +38,22 @@ type nightRunSettings struct {
 // It ends early only when the usage limit stops a commit or something fails.
 // version is this binary's release tag; a newer one on GitHub gets one line before the work starts.
 // Cancelling ctx stops claude and the test where they are; the run then ends as it does on Ctrl+C.
-// It fails when no plan file is named or a frontmatter leaves a key out, and when the config, git, claude or sh fails.
+// It fails when no plan file is named, two plan files name the same file on WHERE, or a frontmatter leaves a key out, and when the config, git, claude or sh fails.
 func Run(ctx context.Context, args []string, version string, stdout io.Writer) error {
 	if len(args) == 0 {
 		return errors.New("run: name a plan file")
+	}
+	var planFiles []verdict.PlanFile
+	for _, planPath := range args {
+		planText, err := os.ReadFile(planPath)
+		if err != nil {
+			return err
+		}
+		planFiles = append(planFiles, verdict.PlanFile{Path: planPath, Text: string(planText)})
+	}
+	// each plan file branches off the base on its own, so two of them changing one file conflict at merge
+	if shared := verdict.FindSharedChanges(planFiles); len(shared) > 0 {
+		return fmt.Errorf("run: %s both change %s", strings.Join(shared[0].PlanFiles, " and "), shared[0].ChangedFile)
 	}
 	configPath, err := path.ConfigFile()
 	if err != nil {

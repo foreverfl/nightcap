@@ -181,6 +181,36 @@ func TestRunDoesNotStartTheNextPlanFileAfterTheUsageLimit(t *testing.T) {
 	}
 }
 
+func TestRunDoesNotStartWhenTwoPlanFilesChangeOneFile(t *testing.T) {
+	argsPath := testsetup.UseFakeClaudeRecordingArgs(t)
+	t.Chdir(t.TempDir())
+	for _, slug := range []string{"menu1", "menu2"} {
+		planText := strings.Join([]string{
+			"---",
+			"repo: blog",
+			"---",
+			"",
+			"## 📄 feat: " + slug + " (" + slug + ")",
+			"",
+			"- [ ] [blog/front] change a",
+			"  - WHERE web/a.ts",
+		}, "\n") + "\n"
+		if err := os.WriteFile(slug+".md", []byte(planText), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	err := Run(context.Background(), []string{"menu1.md", "menu2.md"}, "dev", io.Discard)
+
+	want := "run: menu1.md and menu2.md both change web/a.ts"
+	if err == nil || err.Error() != want {
+		t.Fatalf("got %v, want %q", err, want)
+	}
+	if _, statErr := os.Stat(argsPath); statErr == nil {
+		t.Fatal("claude should not be called when the run does not start")
+	}
+}
+
 func TestPRSummaryCountsGreenCommitsAndTakesThePRLink(t *testing.T) {
 	statePath := filepath.Join(t.TempDir(), "state.json")
 	if err := state.SaveCommit(statePath, "feed-hurl", "list feeds", state.Commit{Result: "green"}); err != nil {
