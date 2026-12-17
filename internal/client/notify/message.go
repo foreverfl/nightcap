@@ -10,13 +10,14 @@ import (
 
 // Summary is what one nightcap run did, as the morning message reports it.
 type Summary struct {
-	Repos      []string
 	Start, End time.Time
 	PlanFiles  []PlanFileSummary // one per plan file the run took, in the order given
 }
 
 // PlanFileSummary is what the run did with one plan file.
 type PlanFileSummary struct {
+	Name       string // the plan file's folder and name, such as "anime-watch/commit.md"
+	Start, End time.Time
 	Usage      []UsageLine // empty when no commit ran or /usage could not be read
 	PRs        []PR        // one per plan PR the night worked on, in plan order
 	StopReason string      // why the run stopped early, such as "session 85% ≥ 80"; empty when it ran to the end
@@ -37,12 +38,19 @@ type UsageLine struct {
 	Start, End int
 }
 
-// Message builds the morning message: the header, then for each plan file its usage lines, one line per PR and why it stopped early.
+// usageEmojis marks each /usage limit by its window: session is the 5-hour one, weekly the 7-day one.
+var usageEmojis = map[string]string{
+	"session": "⏳",
+	"weekly":  "📅",
+}
+
+// Message builds the morning message: the header, then for each plan file its result line, its usage lines and one line per PR.
 func Message(summary Summary) string {
-	lines := []string{fmt.Sprintf("🌙 nightcap %s · %s → %s", strings.Join(summary.Repos, ", "), summary.Start.Format("15:04"), summary.End.Format("15:04"))}
+	lines := []string{fmt.Sprintf("🌙 nightcap · %s → %s", summary.Start.Format("15:04"), summary.End.Format("15:04"))}
 	for _, planFileSummary := range summary.PlanFiles {
+		lines = append(lines, planFileLine(planFileSummary))
 		for _, limit := range planFileSummary.Usage {
-			lines = append(lines, fmt.Sprintf("  %-7s %d%% → %d%%", limit.Name, limit.Start, limit.End))
+			lines = append(lines, fmt.Sprintf("  %s %-7s %d%% → %d%%", usageEmojis[limit.Name], limit.Name, limit.Start, limit.End))
 		}
 		if len(planFileSummary.PRs) > 0 {
 			lines = append(lines, "")
@@ -50,11 +58,31 @@ func Message(summary Summary) string {
 		for _, pr := range planFileSummary.PRs {
 			lines = append(lines, prLine(pr))
 		}
-		if planFileSummary.StopReason != "" {
-			lines = append(lines, "", "stopped: "+planFileSummary.StopReason)
-		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+// planFileLine draws one plan file as "✅ anime-watch/commit.md · 01:03 → 02:10", or with ❌ and why it stopped when a PR is not done:
+// the usage limit's reason when there is one, else the first unfinished PR's result word, such as "red".
+func planFileLine(planFileSummary PlanFileSummary) string {
+	isFinished := planFileSummary.StopReason == ""
+	reason := planFileSummary.StopReason
+	for _, pr := range planFileSummary.PRs {
+		if pr.Done < pr.Total {
+			isFinished = false
+			if reason == "" {
+				reason = pr.Failure
+			}
+		}
+	}
+	line := fmt.Sprintf("%s · %s → %s", planFileSummary.Name, planFileSummary.Start.Format("15:04"), planFileSummary.End.Format("15:04"))
+	if isFinished {
+		return "✅ " + line
+	}
+	if reason == "" {
+		return "❌ " + line
+	}
+	return "❌ " + line + " · " + reason
 }
 
 // prLine draws one PR as "<result> <mark> <title> · n/m · <state> · <link>".

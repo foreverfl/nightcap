@@ -16,8 +16,13 @@ import (
 )
 
 // sendNightSummary sends the morning message; a failed send only prints to stderr, so it never changes the run's result.
-func sendNightSummary(ctx context.Context, loaded config.Config, repo, statePath string, pickedPRs []plan.PR, started time.Time, startUsage usage.Usage) {
-	planFileSummary := notify.PlanFileSummary{}
+func sendNightSummary(ctx context.Context, loaded config.Config, planPath, statePath string, pickedPRs []plan.PR, started time.Time, startUsage usage.Usage) {
+	ended := time.Now()
+	planFileSummary := notify.PlanFileSummary{
+		Name:  filepath.Join(filepath.Base(filepath.Dir(planPath)), filepath.Base(planPath)), // "blog/anime-watch/commit.md" → "anime-watch/commit.md"
+		Start: started,
+		End:   ended,
+	}
 	for _, pickedPR := range pickedPRs {
 		prResult, err := prSummary(statePath, pickedPR)
 		if err != nil {
@@ -39,9 +44,8 @@ func sendNightSummary(ctx context.Context, loaded config.Config, repo, statePath
 		}
 	}
 	summary := notify.Summary{
-		Repos:     []string{filepath.Base(repo)},
 		Start:     started,
-		End:       time.Now(),
+		End:       ended,
 		PlanFiles: []notify.PlanFileSummary{planFileSummary},
 	}
 	if err := notify.Send(loaded.Webhook, notify.Message(summary)); err != nil {
