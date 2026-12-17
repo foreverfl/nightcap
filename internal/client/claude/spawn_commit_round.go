@@ -26,9 +26,9 @@ type Round struct {
 	LogPath      string   // where every output line of claude is written
 }
 
-// RunRound runs one claude round, writing each output line to round.LogPath and what claude does to screen as it comes.
+// SpawnCommitRound runs one claude round, writing each output line to round.LogPath and what claude does to screen as it comes.
 // It fails when claude cannot start, the log cannot be written, or the last line is not a result JSON.
-func RunRound(ctx context.Context, round Round, screen io.Writer) (Result, error) {
+func SpawnCommitRound(ctx context.Context, round Round, screen io.Writer) (Result, error) {
 	command := claudeCommandWithNightcap(ctx,
 		"-p", round.Prompt,
 		"--model", "opus",

@@ -30,7 +30,7 @@ func sendNightSummary(ctx context.Context, loaded config.Config, repo, statePath
 		summary.StopReason = state.StopReason(statePath, pickedPRs[len(pickedPRs)-1].Slug, started)
 	}
 	if startUsage.Known {
-		usageJSON, _ := claude.Usage(ctx)
+		usageJSON, _ := claude.SpawnUsageCheck(ctx)
 		if endUsage, _ := usage.Read(usageJSON); endUsage.Known {
 			summary.Usage = []notify.UsageLine{
 				{Name: "session", Start: startUsage.Session.Percent, End: endUsage.Session.Percent},

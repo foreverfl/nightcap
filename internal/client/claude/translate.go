@@ -21,7 +21,7 @@ func TranslatePlanText(ctx context.Context, texts []string) ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	answer, err := askOnce(ctx, "translate plan text", translatePlanTextInstructions+"\n\n"+string(question))
+	answer, err := spawnQuestion(ctx, "translate plan text", translatePlanTextInstructions+"\n\n"+string(question))
 	if err != nil {
 		return nil, err
 	}
@@ -53,14 +53,14 @@ func TranslateBody(ctx context.Context, english, lang string) (string, error) {
 		"Keep markdown, code, paths and identifiers as they are.",
 		"Reply with the translation only.",
 	}, "\n")
-	return askOnce(ctx, "translate body", instructions+"\n\n"+english)
+	return spawnQuestion(ctx, "translate body", instructions+"\n\n"+english)
 }
 
 var translateTitleInstructions = "Translate this PR title from Korean to English as one line like a commit subject, starting with a lowercase verb. Reply with the translation only."
 
 // TranslateTitle asks claude to turn the Korean PR title, without its type, into one English line, e.g. "show the day's real ranking on the first screen".
 func TranslateTitle(ctx context.Context, korean string) (string, error) {
-	english, err := askOnce(ctx, "translate title", translateTitleInstructions+"\n\n"+korean)
+	english, err := spawnQuestion(ctx, "translate title", translateTitleInstructions+"\n\n"+korean)
 	return takeFirstLineWithoutType(english), err
 }
 
