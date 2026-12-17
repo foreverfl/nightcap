@@ -35,6 +35,9 @@ func RunRound(ctx context.Context, round Round, screen io.Writer) (Result, error
 		"--max-turns", strconv.Itoa(round.MaxTurns),
 		"--output-format", "stream-json", "--verbose",
 		"--allowedTools", strings.Join(round.AllowedTools, ","),
+		"--strict-mcp-config", // no --mcp-config, so no MCP server loads: their tools are never allowed anyway
+		"--disable-slash-commands",
+		"--exclude-dynamic-system-prompt-sections", // the git status differs per commit, so in the system prompt it breaks the cache between commits
 	)
 	if round.SessionID != "" {
 		command.Args = append(command.Args, "--resume", round.SessionID)
