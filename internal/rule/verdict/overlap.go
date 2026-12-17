@@ -26,7 +26,7 @@ func FindSharedChanges(planFiles []PlanFile) []SharedChange {
 	for _, planFile := range planFiles {
 		meta, _ := plan.ParseMeta(planFile.Text)
 		for _, planPR := range plan.Parse(planFile.Text) {
-			if planPR.Mark != plan.MarkReadPR {
+			if planPR.Mark != plan.MarkNightcap {
 				continue
 			}
 			for _, commit := range planPR.Commits {

@@ -4,9 +4,9 @@ package plan
 type Mark string
 
 const (
-	MarkNone   Mark = ""        // no mark yet, so a night run skips the PR and lint reports it
-	MarkReadPR Mark = "read-pr" // 📄 merged after reading the PR
-	MarkPerson Mark = "person"  // 👤 a person does this PR by hand
+	MarkNone     Mark = ""         // no mark yet, so a night run skips the PR and lint reports it
+	MarkNightcap Mark = "nightcap" // 📄 nightcap builds it at night; a person reads the PR and merges
+	MarkPerson   Mark = "person"   // 👤 a person does this PR by hand
 )
 
 // Emoji returns the mark as a plan writes it, such as "📄"; MarkNone returns "".
