@@ -105,6 +105,24 @@ func TestMessageWithTwoPlanFilesEndsWithTheNightsTotalUsage(t *testing.T) {
 	}
 }
 
+func TestMessageDrawsASkippedPersonPRAboveTheNightPR(t *testing.T) {
+	summary := oneSummary()
+	summary.PlanFiles[0].PRs = []PR{
+		{Mark: plan.MarkPerson, Title: "feat: A (slug-a)"},
+		{Mark: plan.MarkNightcap, Title: "feat: B (slug-b)", Done: 2, Total: 2, URL: "https://github.com/foreverfl/blog-v2/pull/44"},
+	}
+	want := strings.Join([]string{
+		"🌙 nightcap · 23:05 → 03:40",
+		"✅ anime-watch/commit.md · 23:05 → 03:40",
+		"",
+		"⏩ 👤 feat: A (slug-a)",
+		"✅ 📄 feat: B (slug-b) · 2/2 · open · https://github.com/foreverfl/blog-v2/pull/44",
+	}, "\n")
+	if got := Message(summary); got != want {
+		t.Fatalf("got\n%s\nwant\n%s", got, want)
+	}
+}
+
 func TestMessagePutsTheStopReasonOnThePlanFileLine(t *testing.T) {
 	summary := oneSummary()
 	summary.PlanFiles[0].StopReason = "session 85% ≥ 80"

@@ -128,8 +128,11 @@ func planFileLine(planFileSummary PlanFileSummary) string {
 	return "❌ " + line + " · " + reason
 }
 
-// prLine draws one PR as "<result> <mark> <title> · n/m · <state> · <link>".
+// prLine draws one PR as "<result> <mark> <title> · n/m · <state> · <link>", or a 👤 PR the night skipped as "⏩ 👤 <title>".
 func prLine(pr PR) string {
+	if pr.Mark == plan.MarkPerson {
+		return "⏩ " + pr.Mark.Emoji() + " " + pr.Title
+	}
 	result, state, link := "✅", "open", pr.URL
 	switch {
 	case pr.Done == 0:

@@ -173,7 +173,7 @@ func runOnePlanFile(ctx context.Context, planPath string, loaded config.Config, 
 	stdout = io.MultiWriter(stdout, runLogFile)
 	appendEvent(runPath, events.Event{Kind: "run_start", At: started})
 	defer func() {
-		*planFileSummaries = append(*planFileSummaries, summarizePlanFile(ctx, planPath, statePath, pickedPRs, started, startUsage))
+		*planFileSummaries = append(*planFileSummaries, summarizePlanFile(ctx, planPath, string(planText), statePath, pickedPRs, started, startUsage))
 		reason := ""
 		if runErr != nil {
 			reason = runErr.Error()
