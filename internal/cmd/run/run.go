@@ -32,11 +32,11 @@ type nightRunSettings struct {
 	planPath    string        // the plan file, where a green commit's line is checked off
 }
 
-// Run goes down the plan file args[0] PR by PR, running every open commit in the frontmatter's repo folder, until nothing is left or a commit is not accepted.
+// Run does what one night needs once, then runs the plan file args[0].
 // version is this binary's release tag; a newer one on GitHub gets one line before the work starts.
 // Cancelling ctx stops claude and the test where they are; the run then ends as it does on Ctrl+C.
 // It fails when no plan file is named or the frontmatter leaves a key out, and when the config, git, claude or sh fails.
-func Run(ctx context.Context, args []string, version string, stdout io.Writer) (runErr error) {
+func Run(ctx context.Context, args []string, version string, stdout io.Writer) error {
 	if len(args) == 0 {
 		return errors.New("run: name a plan file")
 	}
@@ -68,7 +68,11 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) (
 	for _, noticeLine := range release.NewVersionNotice(ctx, version) {
 		fmt.Fprintln(stdout, noticeLine)
 	}
-	planPath := args[0]
+	return runOnePlanFile(ctx, args[0], loaded, stdout)
+}
+
+// runOnePlanFile goes down the plan file at planPath PR by PR, running every open commit in its frontmatter's repo folder, until nothing is left or a commit is not accepted.
+func runOnePlanFile(ctx context.Context, planPath string, loaded config.Config, stdout io.Writer) (runErr error) {
 	planText, err := os.ReadFile(planPath)
 	if err != nil {
 		return err
