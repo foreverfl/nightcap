@@ -36,6 +36,7 @@ func RunRound(ctx context.Context, round Round, screen io.Writer) (Result, error
 		"--output-format", "stream-json", "--verbose",
 		"--allowedTools", strings.Join(round.AllowedTools, ","),
 		"--strict-mcp-config", // no --mcp-config, so no MCP server loads: their tools are never allowed anyway
+		"--disable-slash-commands",
 	)
 	if round.SessionID != "" {
 		command.Args = append(command.Args, "--resume", round.SessionID)

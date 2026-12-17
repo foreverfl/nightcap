@@ -74,6 +74,23 @@ func TestRunRoundLoadsNoMCPServer(t *testing.T) {
 	}
 }
 
+func TestRunRoundLoadsNoSkill(t *testing.T) {
+	argsPath := testsetup.UseFakeClaudeRecordingArgs(t)
+
+	_, err := RunRound(context.Background(), Round{RepoDir: t.TempDir(), Prompt: "add it", LogPath: filepath.Join(t.TempDir(), "round.log")}, io.Discard)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	args, err := os.ReadFile(argsPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(args), "\n--disable-slash-commands\n") {
+		t.Fatalf("args = %q, want --disable-slash-commands", args)
+	}
+}
+
 func TestAskOnceAsksForOpus(t *testing.T) {
 	argsPath := testsetup.UseFakeClaudeRecordingArgs(t)
 
