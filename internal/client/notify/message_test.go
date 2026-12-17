@@ -82,6 +82,29 @@ func TestMessageWithTwoPlanFilesHasOneHeaderAndABlankLineBetweenThem(t *testing.
 	}
 }
 
+func TestMessageWithTwoPlanFilesEndsWithTheNightsTotalUsage(t *testing.T) {
+	summary := oneSummary()
+	summary.PlanFiles[0].Usage = &UsageChange{
+		Session: UsageRange{Start: 12, End: 41},
+		Weekly:  UsageRange{Start: 40, End: 43},
+	}
+	second := summary.PlanFiles[0]
+	second.Name = "github-rank/commit.md"
+	second.Usage = &UsageChange{
+		Session: UsageRange{Start: 41, End: 80},
+		Weekly:  UsageRange{Start: 43, End: 46},
+	}
+	summary.PlanFiles = append(summary.PlanFiles, second)
+	want := strings.Join([]string{
+		"total",
+		"  ⏳ session 12% → 80%",
+		"  📅 weekly  40% → 46%",
+	}, "\n")
+	if got := Message(summary); !strings.HasSuffix(got, "\n"+want) {
+		t.Fatalf("got\n%s\nwant it to end with\n%s", got, want)
+	}
+}
+
 func TestMessagePutsTheStopReasonOnThePlanFileLine(t *testing.T) {
 	summary := oneSummary()
 	summary.PlanFiles[0].StopReason = "session 85% ≥ 80"

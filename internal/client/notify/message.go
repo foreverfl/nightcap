@@ -51,7 +51,8 @@ func usageLines(usage UsageChange) []string {
 	}
 }
 
-// Message builds the morning message: the header, then for each plan file its result line, its usage lines and one line per PR.
+// Message builds the morning message: the header, then for each plan file its result line, its usage lines and one line per PR,
+// and with two or more plan files, the night's total usage last.
 func Message(summary Summary) string {
 	lines := []string{fmt.Sprintf("🌙 nightcap · %s → %s", summary.Start.Format("15:04"), summary.End.Format("15:04"))}
 	for index, planFileSummary := range summary.PlanFiles {
@@ -69,7 +70,39 @@ func Message(summary Summary) string {
 			lines = append(lines, prLine(pr))
 		}
 	}
+	if len(summary.PlanFiles) > 1 {
+		lines = append(lines, totalUsageLines(summary.PlanFiles)...)
+	}
 	return strings.Join(lines, "\n")
+}
+
+// totalUsageLines draws "total" and the usage from the first plan file's start to the last one's end;
+// plan files that read no usage are skipped, and none at all gives no lines.
+func totalUsageLines(planFileSummaries []PlanFileSummary) []string {
+	var firstUsage, lastUsage *UsageChange
+	for _, planFileSummary := range planFileSummaries {
+		if planFileSummary.Usage == nil {
+			continue
+		}
+		if firstUsage == nil {
+			firstUsage = planFileSummary.Usage
+		}
+		lastUsage = planFileSummary.Usage
+	}
+	if firstUsage == nil {
+		return nil
+	}
+	totalUsage := UsageChange{
+		Session: UsageRange{
+			Start: firstUsage.Session.Start,
+			End:   lastUsage.Session.End,
+		},
+		Weekly: UsageRange{
+			Start: firstUsage.Weekly.Start,
+			End:   lastUsage.Weekly.End,
+		},
+	}
+	return append([]string{"", "total"}, usageLines(totalUsage)...)
 }
 
 // planFileLine draws one plan file as "✅ anime-watch/commit.md · 01:03 → 02:10", or with ❌ and why it stopped when a PR is not done:
