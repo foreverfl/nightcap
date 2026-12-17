@@ -14,6 +14,7 @@ import (
 	"nightcap/internal/store/config"
 	"nightcap/internal/store/plan"
 	"nightcap/internal/store/state"
+	"nightcap/internal/testsetup"
 )
 
 func TestRunCommitSleepsUntilTheResetAfterARateLimit(t *testing.T) {
@@ -102,6 +103,41 @@ func TestRunStopsWhenTheRepoHasUncommittedChanges(t *testing.T) {
 	want := "run: " + repo + " has uncommitted changes"
 	if err == nil || err.Error() != want {
 		t.Fatalf("got %v, want %q", err, want)
+	}
+}
+
+func TestRunGoesOnToTheNextPlanFileWhenACommitGoesRed(t *testing.T) {
+	repo := testsetup.SetUpRepoWithOneCommitPlan(t)
+	testsetup.UseFakeClaude(t)
+	testsetup.WritePlan(t, repo, "false") // commit-bot.md: its one commit goes red
+	secondPlanText := strings.Join([]string{
+		"---",
+		"repo: " + repo,
+		"test: \"true\"",
+		`protected: ["*_test.go"]`,
+		"dependencies: [go.mod, go.sum]",
+		"---",
+		"",
+		"## 📄 feat: second (second)",
+		"",
+		"- [ ] show it",
+		"  - DONE  go test passes",
+	}, "\n") + "\n"
+	if err := os.WriteFile("second.md", []byte(secondPlanText), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	if err := Run(context.Background(), []string{"commit-bot.md", "second.md"}, "dev", io.Discard); err != nil {
+		t.Fatal(err)
+	}
+
+	firstPlan, _ := os.ReadFile("commit-bot.md")
+	secondPlan, _ := os.ReadFile("second.md")
+	if strings.Contains(string(firstPlan), "- [x]") {
+		t.Fatalf("the red commit should stay unchecked in commit-bot.md:\n%s", firstPlan)
+	}
+	if !strings.Contains(string(secondPlan), "- [x] show it") {
+		t.Fatalf("the second plan file should run and check off its commit:\n%s", secondPlan)
 	}
 }
 

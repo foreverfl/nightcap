@@ -32,10 +32,10 @@ type nightRunSettings struct {
 	planPath    string        // the plan file, where a green commit's line is checked off
 }
 
-// Run does what one night needs once, then runs the plan file args[0].
+// Run goes through the plan files in args in order, one after another; a file that ends with a commit not accepted gives way to the next one.
 // version is this binary's release tag; a newer one on GitHub gets one line before the work starts.
 // Cancelling ctx stops claude and the test where they are; the run then ends as it does on Ctrl+C.
-// It fails when no plan file is named or the frontmatter leaves a key out, and when the config, git, claude or sh fails.
+// It fails when no plan file is named or a frontmatter leaves a key out, and when the config, git, claude or sh fails.
 func Run(ctx context.Context, args []string, version string, stdout io.Writer) error {
 	if len(args) == 0 {
 		return errors.New("run: name a plan file")
@@ -68,7 +68,12 @@ func Run(ctx context.Context, args []string, version string, stdout io.Writer) e
 	for _, noticeLine := range release.NewVersionNotice(ctx, version) {
 		fmt.Fprintln(stdout, noticeLine)
 	}
-	return runOnePlanFile(ctx, args[0], loaded, stdout)
+	for _, planPath := range args {
+		if err := runOnePlanFile(ctx, planPath, loaded, stdout); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // runOnePlanFile goes down the plan file at planPath PR by PR, running every open commit in its frontmatter's repo folder, until nothing is left or a commit is not accepted.
@@ -125,7 +130,7 @@ func runOnePlanFile(ctx context.Context, planPath string, loaded config.Config, 
 	if err := git.CopyIgnoredFiles(meta.Repo, filepath.Join(dataDir, "ignored")); err != nil {
 		return err
 	}
-	// one folder per run, named by its start: ~/.local/share/nightcap/blog-v2/runs/261108/225500/events.jsonl
+	// one folder per plan file, named by its start: ~/.local/share/nightcap/blog-v2/runs/261108/225500/events.jsonl
 	runPath := filepath.Join(dataDir, "runs", started.Format("060102"), started.Format("150405"), "events.jsonl")
 	if err := os.MkdirAll(filepath.Dir(runPath), 0o755); err != nil {
 		return err
